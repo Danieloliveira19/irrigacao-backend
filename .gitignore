@@ -1,0 +1,21 @@
+# Ambiente virtual
+venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Variáveis de ambiente
+.env
+
+# VSCode
+.vscode/
+
+# PyCharm
+.idea/
+
+# Banco SQLite
+*.db
+
+# Logs
+*.log
