@@ -1,3 +1,18 @@
+"""
+Rotas de autenticação.
+
+Responsável por:
+- Cadastro de usuários
+- Login
+- Geração de JWT
+- Identificação do usuário autenticado
+
+Endpoints:
+POST /auth/register
+POST /auth/login
+GET /auth/me
+"""
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session

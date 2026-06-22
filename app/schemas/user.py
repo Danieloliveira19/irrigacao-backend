@@ -1,15 +1,25 @@
+"""
+Schemas públicos de usuário.
+
+Utilizados para retornar informações
+seguras do usuário sem expor senha.
+
+Exemplo:
+- id
+- nome
+- email
+- data de criação
+"""
+
+from datetime import datetime
 from pydantic import BaseModel
-
-
-class UserCreate(BaseModel):
-    name: str
-    email: str | None = None
 
 
 class UserOut(BaseModel):
     id: int
     name: str
-    email: str | None = None
+    email: str
+    created_at: datetime
 
     class Config:
         from_attributes = True

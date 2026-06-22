@@ -1,3 +1,14 @@
+"""
+Schemas de autenticação.
+
+Utilizados para:
+- Cadastro
+- Login
+- Resposta JWT
+
+Controlam os dados recebidos e enviados pela API.
+"""
+
 from pydantic import BaseModel, EmailStr
 
 

@@ -1,3 +1,18 @@
+"""
+Model de usuários.
+
+Tabela:
+users
+
+Armazena:
+- Nome
+- Email
+- Senha criptografada
+- Data de criação
+
+Relaciona o produtor ao restante do sistema.
+"""
+
 from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.sql import func
 from app.database.base import Base

@@ -1,3 +1,15 @@
+"""
+Módulo de segurança.
+
+Responsável por:
+- Criptografia de senhas
+- Validação de senhas
+- Criação de tokens JWT
+- Decodificação de tokens JWT
+
+Utilizado pelas rotas de autenticação.
+"""
+
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 from passlib.context import CryptContext
