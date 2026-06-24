@@ -14,6 +14,7 @@ class UserPlantOut(BaseModel):
 
 class AddFromCatalogIn(BaseModel):
     catalog_id: int
+    stage: str
 
 
 class AddCustomPlantIn(BaseModel):

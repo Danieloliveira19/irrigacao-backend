@@ -23,6 +23,7 @@ from app.routes.sensor import router as sensor_router
 from app.routes.irrigation_engine import router as irrigation_engine_router
 from app.routes.irrigation_events import router as irrigation_events_router
 from app.routes.dashboard import router as dashboard_router
+from app.routes import plant_stage_templates
 
 app = FastAPI(title="Sistema de Irrigação Inteligente", version="1.0.0")
 
@@ -63,3 +64,4 @@ app.include_router(sensor_router)
 app.include_router(irrigation_engine_router)
 app.include_router(irrigation_events_router)
 app.include_router(dashboard_router)
+app.include_router(plant_stage_templates.router)

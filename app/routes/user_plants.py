@@ -1,23 +1,16 @@
 # app/routes/user_plants.py
 from __future__ import annotations
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from app.database.deps import get_db
 from app.models.user_plant import UserPlant
 from app.models.plant_catalog import PlantCatalog
 from app.models.plant import Plant
 from app.models.irrigation_rule import IrrigationRule
 from app.models.irrigation_event import IrrigationEvent
-
-from app.schemas.user_plant import (
-    UserPlantOut,
-    AddFromCatalogIn,
-    AddCustomPlantIn,
-    UpdateStageIn,
-)
+from app.schemas.user_plant import (UserPlantOut, AddFromCatalogIn, AddCustomPlantIn, UpdateStageIn,)
 from app.schemas.user_plant_read import UserPlantRead
+from app.models.plant_stage_template import PlantStageTemplate
 
 router = APIRouter(prefix="/users/{user_id}/plants", tags=["User Plants"])
 
@@ -71,11 +64,33 @@ def list_user_plants(user_id: int, db: Session = Depends(get_db)):
 
 @router.post("/from-catalog", response_model=UserPlantOut)
 def add_from_catalog(user_id: int, payload: AddFromCatalogIn, db: Session = Depends(get_db)):
-    cat = db.query(PlantCatalog).filter(PlantCatalog.id == payload.catalog_id).first()
-    if not cat:
-        raise HTTPException(status_code=404, detail="Catalog plant not found")
+    cat = db.query(PlantCatalog).filter(
+        PlantCatalog.id == payload.catalog_id
+    ).first()
 
-    up = UserPlant(user_id=user_id, catalog_id=cat.id, stage="DEVELOPMENT")
+    if not cat:
+        raise HTTPException(
+            status_code=404,
+            detail="Catalog plant not found"
+        )
+
+    # VALIDAÇÃO DA FASE
+    stage_template = (
+        db.query(PlantStageTemplate)
+        .filter(
+            PlantStageTemplate.plant_catalog_id == cat.id,
+            PlantStageTemplate.stage == payload.stage
+        )
+        .first()
+    )
+
+    if not stage_template:
+        raise HTTPException(
+            status_code=400,
+            detail="Fase inválida para esta planta"
+        )
+
+    up = UserPlant(user_id=user_id, catalog_id=cat.id, stage=payload.stage)
     db.add(up)
     db.commit()
     db.refresh(up)
