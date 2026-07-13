@@ -12,74 +12,215 @@ from app.schemas.user_plant import (UserPlantOut, AddFromCatalogIn, AddCustomPla
 from app.schemas.user_plant_read import UserPlantRead
 from app.models.plant_stage_template import PlantStageTemplate
 
+
 router = APIRouter(prefix="/users/{user_id}/plants", tags=["User Plants"])
 
 
 @router.get("/", response_model=list[UserPlantRead])
-def list_user_plants(user_id: int, db: Session = Depends(get_db)):
+def list_user_plants(
+    user_id: int,
+    db: Session = Depends(get_db),
+):
     """
-    Retorna uma lista pronta pro frontend:
-    - user_plant_id
-    - user_id
-    - plant_name
-    - stage
-    - status (OK | NEEDS_WATER | ALERT)
-    - last_irrigation_at
+    Retorna todas as plantas do usuário já prontas para o frontend.
     """
-    rows = (
-        db.query(UserPlant, PlantCatalog)
-        .join(PlantCatalog, UserPlant.catalog_id == PlantCatalog.id)
+
+    user_plants = (
+        db.query(UserPlant)
         .filter(UserPlant.user_id == user_id)
         .all()
     )
 
-    result: list[UserPlantRead] = []
+    result = []
 
-    for up, catalog in rows:
-        last_event = (
-            db.query(IrrigationEvent)
-            .filter(IrrigationEvent.user_plant_id == up.id)
-            .order_by(IrrigationEvent.created_at.desc())
+    for up in user_plants:
+
+        catalog = None
+        custom = None
+
+        if up.catalog_id:
+
+            catalog = (
+                db.query(PlantCatalog)
+                .filter(
+                    PlantCatalog.id == up.catalog_id
+                )
+                .first()
+            )
+
+        elif up.plant_id:
+
+            custom = (
+                db.query(Plant)
+                .filter(
+                    Plant.id == up.plant_id
+                )
+                .first()
+            )
+
+        stage = None
+
+        if catalog:
+
+            stage = (
+                db.query(PlantStageTemplate)
+                .filter(
+                    PlantStageTemplate.plant_catalog_id == catalog.id,
+                    PlantStageTemplate.stage == up.stage,
+                )
+                .first()
+            )
+
+        rule = (
+            db.query(IrrigationRule)
+            .filter(
+                IrrigationRule.user_plant_id == up.id
+            )
             .first()
         )
 
-        # status: tenta usar o campo needs_water se existir no model
-        status = "OK"
-        if last_event is not None and getattr(last_event, "needs_water", False):
-            status = "NEEDS_WATER"
+        last_event = (
+            db.query(IrrigationEvent)
+            .filter(
+                IrrigationEvent.user_plant_id == up.id
+            )
+            .order_by(
+                IrrigationEvent.created_at.desc()
+            )
+            .first()
+        )
+
+        plant = catalog if catalog else custom
 
         result.append(
+
             UserPlantRead(
+
                 user_plant_id=up.id,
+
                 user_id=up.user_id,
-                plant_name=catalog.name,
-                stage=(up.stage or "").upper(),
-                status=status,
-                last_irrigation_at=(last_event.created_at if last_event else None),
+
+                catalog_id=up.catalog_id,
+
+                plant_id=up.plant_id,
+
+                plant_name=plant.name if plant else "Planta",
+
+                scientific_name=getattr(
+                    plant,
+                    "scientific_name",
+                    None,
+                ),
+
+                category=getattr(
+                    plant,
+                    "category",
+                    None,
+                ),
+
+                description=getattr(
+                    plant,
+                    "description",
+                    None,
+                ),
+
+                water_requirement=getattr(
+                    plant,
+                    "water_requirement",
+                    None,
+                ),
+
+                image_url=getattr(
+                    plant,
+                    "image_url",
+                    None,
+                ),
+
+                nickname=up.nickname,
+
+                notes=up.notes,
+
+                quantity=up.quantity,
+
+                area_m2=up.area_m2,
+
+                stage=up.stage,
+
+                stage_description=(
+                    stage.description
+                    if stage
+                    else None
+                ),
+
+                threshold_percent=(
+                    rule.threshold_percent
+                    if rule
+                    else None
+                ),
+
+                duration_minutes=(
+                    rule.duration_minutes
+                    if rule
+                    else None
+                ),
+
+                min_interval_minutes=(
+                    rule.min_interval_minutes
+                    if rule
+                    else None
+                ),
+
+                recommended_volume_liters=(
+                    stage.recommended_volume_liters
+                    if stage
+                    else None
+                ),
+
+                status="OK",
+
+                last_irrigation_at=(
+                    last_event.created_at
+                    if last_event
+                    else None
+                ),
+
+                next_irrigation_prediction=None,
+
+                planted_at=up.planted_at,
+
+                created_at=up.created_at,
             )
+
         )
 
     return result
 
 
 @router.post("/from-catalog", response_model=UserPlantOut)
-def add_from_catalog(user_id: int, payload: AddFromCatalogIn, db: Session = Depends(get_db)):
-    cat = db.query(PlantCatalog).filter(
-        PlantCatalog.id == payload.catalog_id
-    ).first()
+def add_from_catalog(
+    user_id: int,
+    payload: AddFromCatalogIn,
+    db: Session = Depends(get_db),
+):
+    # Procura a planta no catálogo
+    cat = (
+        db.query(PlantCatalog)
+        .filter(PlantCatalog.id == payload.catalog_id)
+        .first()
+    )
 
     if not cat:
         raise HTTPException(
             status_code=404,
-            detail="Catalog plant not found"
+            detail="Planta do catálogo não encontrada",
         )
 
-    # VALIDAÇÃO DA FASE
+    # Procura a fase escolhida para essa planta
     stage_template = (
         db.query(PlantStageTemplate)
         .filter(
             PlantStageTemplate.plant_catalog_id == cat.id,
-            PlantStageTemplate.stage == payload.stage
+            PlantStageTemplate.stage == payload.stage,
         )
         .first()
     )
@@ -87,23 +228,30 @@ def add_from_catalog(user_id: int, payload: AddFromCatalogIn, db: Session = Depe
     if not stage_template:
         raise HTTPException(
             status_code=400,
-            detail="Fase inválida para esta planta"
+            detail="Fase inválida para esta planta",
         )
 
-    up = UserPlant(user_id=user_id, catalog_id=cat.id, stage=payload.stage)
+    # Adiciona a planta ao usuário
+    up = UserPlant(
+        user_id=user_id,
+        catalog_id=cat.id,
+        stage=payload.stage,
+    )
+
     db.add(up)
     db.commit()
     db.refresh(up)
 
-    # cria regra default para essa planta
+    # Cria automaticamente a regra de irrigação
     rule = IrrigationRule(
         user_plant_id=up.id,
-        stage="DEVELOPMENT",
-        threshold_percent=cat.default_threshold_percent,
-        duration_minutes=cat.default_duration_minutes,
-        min_interval_minutes=60,
+        stage=stage_template.stage,
+        threshold_percent=stage_template.threshold_percent,
+        duration_minutes=stage_template.duration_minutes,
+        min_interval_minutes=stage_template.min_interval_minutes,
         enabled=True,
     )
+
     db.add(rule)
     db.commit()
 

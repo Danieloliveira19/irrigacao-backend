@@ -1,19 +1,56 @@
-# app/schemas/user_plant_read.py
-from __future__ import annotations
-
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel
 
 
 class UserPlantRead(BaseModel):
-    user_plant_id: int
-    user_id: int
-    plant_name: str
-    stage: str
-    status: str
-    last_irrigation_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    user_plant_id: int
+
+    user_id: int
+
+    catalog_id: int | None = None
+
+    plant_id: int | None = None
+
+    plant_name: str
+
+    scientific_name: str | None = None
+
+    category: str | None = None
+
+    description: str | None = None
+
+    water_requirement: str | None = None
+
+    image_url: str | None = None
+
+    nickname: str | None = None
+
+    notes: str | None = None
+
+    quantity: int
+
+    area_m2: float | None = None
+
+    stage: str
+
+    stage_description: str | None = None
+
+    threshold_percent: float | None = None
+
+    duration_minutes: int | None = None
+
+    min_interval_minutes: int | None = None
+
+    recommended_volume_liters: float | None = None
+
+    status: str
+
+    last_irrigation_at: datetime | None = None
+
+    next_irrigation_prediction: datetime | None = None
+
+    planted_at: datetime | None = None
+
+    created_at: datetime | None = None
