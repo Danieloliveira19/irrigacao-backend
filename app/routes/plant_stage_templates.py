@@ -3,11 +3,12 @@ from sqlalchemy.orm import Session
 
 from app.database.deps import get_db
 
-from app.models.plant_stage_template import PlantStageTemplate
-
 from app.schemas.plant_stage_template import (
     PlantStageTemplateOut,
 )
+
+from app.services.stage_service import StageService
+
 
 router = APIRouter(
     prefix="/plants/stages",
@@ -23,10 +24,8 @@ def get_catalog_stages(
     catalog_id: int,
     db: Session = Depends(get_db),
 ):
-    return (
-        db.query(PlantStageTemplate)
-        .filter(
-            PlantStageTemplate.plant_catalog_id == catalog_id
-        )
-        .all()
-    )
+    """
+    Lista todas as fases de uma planta do catálogo.
+    """
+
+    return StageService(db).get_catalog_stages(catalog_id)

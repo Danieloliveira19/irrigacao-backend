@@ -1,0 +1,23 @@
+[
+  {
+    "plant": "Alface",
+    "stages": [
+      {
+        "stage": "GERMINATION",
+        "description": "Germinação",
+        "threshold_percent": 70,
+        "duration_minutes": 10,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 0.5
+      },
+      {
+        "stage": "SEEDLING",
+        "description": "Muda",
+        "threshold_percent": 65,
+        "duration_minutes": 10,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 1.0
+      }
+    ]
+  }
+]

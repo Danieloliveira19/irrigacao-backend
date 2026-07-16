@@ -1,111 +1,61 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.models.plant_stage_template import PlantStageTemplate
 from app.database.deps import get_db
 from app.models.plant_catalog import PlantCatalog
+from app.models.plant_stage_template import PlantStageTemplate
 from app.schemas.plant_catalog import CatalogPlantOut
+from app.services.catalog_service import CatalogService
 
 router = APIRouter(
     prefix="/plants/catalog",
-    tags=["Plant Catalog"]
+    tags=["Plant Catalog"],
 )
 
 
-@router.get("/", response_model=list[CatalogPlantOut])
-def list_catalog(db: Session = Depends(get_db)):
-    return db.query(PlantCatalog).all()
+# ==========================================================
+# LISTAR CATÁLOGO
+# ==========================================================
+
+@router.get(
+    "/",
+    response_model=list[CatalogPlantOut],
+)
+def list_catalog(
+    db: Session = Depends(get_db),
+):
+    return CatalogService(db).list_catalog()
 
 
-@router.post("/seed", response_model=dict)
-def seed_catalog(db: Session = Depends(get_db)):
+# ==========================================================
+# POPULAR CATÁLOGO
+# ==========================================================
 
-    if db.query(PlantCatalog).count() > 0:
-        return {
-            "ok": True,
-            "message": "Catalog already seeded"
-        }
+@router.post(
+    "/seed",
+    response_model=dict,
+)
+def seed_catalog(
+    db: Session = Depends(get_db),
+):
+    return CatalogService(db).seed_catalog()
 
-    items = [
 
-        PlantCatalog(
-            name="Alface",
-            description="Folhosa de ciclo curto com alta necessidade hídrica.",
-            water_requirement="Alta",
-            default_threshold_percent=35.0,
-            default_duration_minutes=15,
-            default_volume_liters=2.0
-        ),
+# ==========================================================
+# POPULAR FASES (SERÁ MOVIDO PARA StageService)
+# ==========================================================
 
-        PlantCatalog(
-            name="Tomate",
-            description="Necessita irrigação frequente principalmente durante frutificação.",
-            water_requirement="Média-Alta",
-            default_threshold_percent=40.0,
-            default_duration_minutes=25,
-            default_volume_liters=5.0
-        ),
-
-        PlantCatalog(
-            name="Pepino",
-            description="Sensível à falta de água durante produção.",
-            water_requirement="Alta",
-            default_threshold_percent=40.0,
-            default_duration_minutes=20,
-            default_volume_liters=4.0
-        ),
-
-        PlantCatalog(
-            name="Morango",
-            description="Necessita solo constantemente úmido sem encharcamento.",
-            water_requirement="Média",
-            default_threshold_percent=45.0,
-            default_duration_minutes=15,
-            default_volume_liters=2.5
-        ),
-
-        PlantCatalog(
-            name="Rúcula",
-            description="Folhosa de crescimento rápido.",
-            water_requirement="Alta",
-            default_threshold_percent=35.0,
-            default_duration_minutes=15,
-            default_volume_liters=2.0
-        ),
-
-        PlantCatalog(
-            name="Couve",
-            description="Necessita irrigação regular para boa produção.",
-            water_requirement="Média",
-            default_threshold_percent=35.0,
-            default_duration_minutes=20,
-            default_volume_liters=3.0
-        ),
-
-        PlantCatalog(
-            name="Manjericão",
-            description="Planta aromática que prefere solo levemente úmido.",
-            water_requirement="Média",
-            default_threshold_percent=30.0,
-            default_duration_minutes=15,
-            default_volume_liters=1.5
-        ),
-    ]
-
-    db.add_all(items)
-    db.commit()
-
-    return {
-        "ok": True,
-        "seeded": len(items)
-    }
-
-@router.post("/seed-stages", response_model=dict)
-def seed_stages(db: Session = Depends(get_db)):
+@router.post(
+    "/seed-stages",
+    response_model=dict,
+)
+def seed_stages(
+    db: Session = Depends(get_db),
+):
 
     if db.query(PlantStageTemplate).count() > 0:
         return {
             "ok": True,
-            "message": "Stages already seeded"
+            "message": "Stages already seeded",
         }
 
     plants = db.query(PlantCatalog).all()
@@ -194,5 +144,5 @@ def seed_stages(db: Session = Depends(get_db)):
 
     return {
         "ok": True,
-        "message": "Stages seeded successfully"
+        "message": "Stages seeded successfully",
     }

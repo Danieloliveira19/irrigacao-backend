@@ -1,0 +1,24 @@
+[
+    {
+        "name": "Alface",
+        "scientific_name": "Lactuca sativa",
+        "category": "Folhosa",
+        "description": "Folhosa de ciclo curto com alta necessidade hídrica.",
+        "water_requirement": "Alta",
+        "image_url": "/images/catalog/alface.png",
+        "default_threshold_percent": 35,
+        "default_duration_minutes": 15,
+        "default_volume_liters": 2
+    },
+    {
+        "name": "Tomate",
+        "scientific_name": "Solanum lycopersicum",
+        "category": "Frutífera",
+        "description": "Necessita irrigação frequente principalmente durante frutificação.",
+        "water_requirement": "Média-Alta",
+        "image_url": "/images/catalog/tomate.png",
+        "default_threshold_percent": 40,
+        "default_duration_minutes": 25,
+        "default_volume_liters": 5
+    }
+]
