@@ -1,16 +1,21 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
+
 from app.models.user_plant import UserPlant
 from app.models.plant_catalog import PlantCatalog
 from app.models.plant import Plant
 from app.models.plant_stage_template import PlantStageTemplate
 from app.models.irrigation_rule import IrrigationRule
 from app.models.irrigation_event import IrrigationEvent
+
+from app.repositories.user_plant_repository import UserPlantRepository
+
 from app.schemas.user_plant import (
     AddFromCatalogIn,
     AddCustomPlantIn,
     UpdateStageIn,
 )
+
 from app.schemas.user_plant_read import UserPlantRead
 
 
@@ -18,14 +23,11 @@ class UserPlantService:
 
     def __init__(self, db: Session):
         self.db = db
+        self.repository = UserPlantRepository(db)
 
     def list_user_plants(self, user_id: int):
 
-        user_plants = (
-            self.db.query(UserPlant)
-            .filter(UserPlant.user_id == user_id)
-            .all()
-        )
+        user_plants = self.repository.get_by_user_id(user_id)
 
         result = []
 
@@ -154,9 +156,7 @@ class UserPlantService:
             stage=payload.stage,
         )
 
-        self.db.add(up)
-        self.db.commit()
-        self.db.refresh(up)
+        up = self.repository.create(up)
 
         rule = IrrigationRule(
             user_plant_id=up.id,
@@ -194,9 +194,7 @@ class UserPlantService:
             stage="DEVELOPMENT",
         )
 
-        self.db.add(up)
-        self.db.commit()
-        self.db.refresh(up)
+        up = self.repository.create(up)
 
         rule = IrrigationRule(
             user_plant_id=up.id,
@@ -219,13 +217,9 @@ class UserPlantService:
         payload: UpdateStageIn,
     ):
 
-        up = (
-            self.db.query(UserPlant)
-            .filter(
-                UserPlant.id == user_plant_id,
-                UserPlant.user_id == user_id,
-            )
-            .first()
+        up = self.repository.get_by_id(
+            user_plant_id,
+            user_id,
         )
 
         if not up:
@@ -236,7 +230,4 @@ class UserPlantService:
 
         up.stage = payload.stage
 
-        self.db.commit()
-        self.db.refresh(up)
-
-        return up
+        return self.repository.update(up)
