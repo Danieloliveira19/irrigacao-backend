@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
+
 from sqlalchemy.orm import Session
+
 from app.models.plant_catalog import PlantCatalog
 from app.repositories.catalog_repository import CatalogRepository
 
@@ -8,7 +10,6 @@ from app.repositories.catalog_repository import CatalogRepository
 class CatalogService:
 
     def __init__(self, db: Session):
-        self.db = db
         self.repository = CatalogRepository(db)
 
     def list_catalog(self):

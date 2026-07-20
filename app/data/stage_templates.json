@@ -1,23 +1,84 @@
 [
-  {
-    "plant": "Alface",
-    "stages": [
-      {
+    {
+        "plant": "Alface",
         "stage": "GERMINATION",
         "description": "Germinação",
         "threshold_percent": 70,
         "duration_minutes": 10,
         "min_interval_minutes": 720,
         "recommended_volume_liters": 0.5
-      },
-      {
+    },
+    {
+        "plant": "Alface",
         "stage": "SEEDLING",
         "description": "Muda",
         "threshold_percent": 65,
         "duration_minutes": 10,
         "min_interval_minutes": 720,
         "recommended_volume_liters": 1.0
-      }
-    ]
-  }
+    },
+    {
+        "plant": "Alface",
+        "stage": "VEGETATIVE",
+        "description": "Crescimento Vegetativo",
+        "threshold_percent": 60,
+        "duration_minutes": 15,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 2.0
+    },
+    {
+        "plant": "Alface",
+        "stage": "HARVEST",
+        "description": "Colheita",
+        "threshold_percent": 55,
+        "duration_minutes": 15,
+        "min_interval_minutes": 1440,
+        "recommended_volume_liters": 2.0
+    },
+
+    {
+        "plant": "Tomate",
+        "stage": "GERMINATION",
+        "description": "Germinação",
+        "threshold_percent": 75,
+        "duration_minutes": 10,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 0.5
+    },
+    {
+        "plant": "Tomate",
+        "stage": "SEEDLING",
+        "description": "Muda",
+        "threshold_percent": 70,
+        "duration_minutes": 15,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 1.5
+    },
+    {
+        "plant": "Tomate",
+        "stage": "VEGETATIVE",
+        "description": "Crescimento Vegetativo",
+        "threshold_percent": 65,
+        "duration_minutes": 20,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 3.0
+    },
+    {
+        "plant": "Tomate",
+        "stage": "FLOWERING",
+        "description": "Floração",
+        "threshold_percent": 65,
+        "duration_minutes": 25,
+        "min_interval_minutes": 720,
+        "recommended_volume_liters": 4.0
+    },
+    {
+        "plant": "Tomate",
+        "stage": "FRUITING",
+        "description": "Frutificação",
+        "threshold_percent": 60,
+        "duration_minutes": 25,
+        "min_interval_minutes": 1440,
+        "recommended_volume_liters": 5.0
+    }
 ]
