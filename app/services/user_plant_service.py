@@ -6,9 +6,10 @@ from app.models.plant_catalog import PlantCatalog
 from app.models.plant import Plant
 from app.models.plant_stage_template import PlantStageTemplate
 from app.models.irrigation_rule import IrrigationRule
-from app.models.irrigation_event import IrrigationEvent
 
 from app.repositories.user_plant_repository import UserPlantRepository
+from app.repositories.irrigation_rule_repository import IrrigationRuleRepository
+from app.repositories.irrigation_event_repository import IrrigationEventRepository
 
 from app.schemas.user_plant import (
     AddFromCatalogIn,
@@ -24,6 +25,8 @@ class UserPlantService:
     def __init__(self, db: Session):
         self.db = db
         self.repository = UserPlantRepository(db)
+        self.rule_repository = IrrigationRuleRepository(db)
+        self.event_repository = IrrigationEventRepository(db)
 
     def list_user_plants(self, user_id: int):
 
@@ -62,18 +65,9 @@ class UserPlantService:
                     .first()
                 )
 
-            rule = (
-                self.db.query(IrrigationRule)
-                .filter(IrrigationRule.user_plant_id == up.id)
-                .first()
-            )
+            rule = self.rule_repository.get_by_user_plant_id(up.id)
 
-            last_event = (
-                self.db.query(IrrigationEvent)
-                .filter(IrrigationEvent.user_plant_id == up.id)
-                .order_by(IrrigationEvent.created_at.desc())
-                .first()
-            )
+            last_event = self.event_repository.get_last_by_user_plant_id(up.id)
 
             plant = catalog if catalog else custom
 
@@ -167,8 +161,7 @@ class UserPlantService:
             enabled=True,
         )
 
-        self.db.add(rule)
-        self.db.commit()
+        self.rule_repository.create(rule)
 
         return up
 
@@ -205,8 +198,7 @@ class UserPlantService:
             enabled=True,
         )
 
-        self.db.add(rule)
-        self.db.commit()
+        self.rule_repository.create(rule)
 
         return up
 

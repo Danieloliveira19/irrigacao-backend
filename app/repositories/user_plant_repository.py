@@ -31,8 +31,8 @@ class UserPlantRepository:
         self.db.refresh(user_plant)
         return user_plant
 
-def update(self, user_plant: UserPlant):
-    self.db.add(user_plant)
-    self.db.commit()
-    self.db.refresh(user_plant)
-    return user_plant
+    def update(self, user_plant: UserPlant):
+        self.db.add(user_plant)
+        self.db.commit()
+        self.db.refresh(user_plant)
+        return user_plant
