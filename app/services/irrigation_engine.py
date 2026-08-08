@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
-from sqlalchemy.orm import Session
+
 from sqlalchemy import desc
+from sqlalchemy.orm import Session
 
 from app.models.user_plant import UserPlant
 from app.models.irrigation_rule import IrrigationRule
@@ -11,9 +12,17 @@ from app.models.sensor import SensorReading
 from app.models.irrigation_event import IrrigationEvent
 
 
-# Status / Reasons (para o front)
+# ============================================================
+# STATUS
+# ============================================================
+
 STATUS_IRRIGATED = "IRRIGATED"
 STATUS_SKIPPED = "SKIPPED"
+
+
+# ============================================================
+# REASONS
+# ============================================================
 
 REASON_RULE_DISABLED = "RULE_DISABLED"
 REASON_NO_SENSOR = "NO_SENSOR"
@@ -21,62 +30,164 @@ REASON_NO_RULE = "NO_RULE"
 REASON_COOLDOWN = "COOLDOWN"
 REASON_RAIN = "RAIN"
 REASON_MOISTURE_HIGH = "MOISTURE_HIGH"
-REASON_MOISTURE_OK = "MOISTURE_OK"          # umidade acima do limiar (não precisa irrigar)
-REASON_MOISTURE_LOW = "MOISTURE_LOW"        # umidade abaixo do limiar (irrigar)
+REASON_MOISTURE_OK = "MOISTURE_OK"
+REASON_MOISTURE_LOW = "MOISTURE_LOW"
 
+
+# ============================================================
+# DATE / TIME
+# ============================================================
 
 def utcnow() -> datetime:
+    """
+    Retorna a data/hora atual em UTC.
+    """
     return datetime.now(timezone.utc)
 
 
-def _last_event(db: Session, user_plant_id: int) -> IrrigationEvent | None:
+def _ensure_aware(dt: datetime) -> datetime:
+    """
+    Garante que o datetime tenha timezone.
+    """
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+
+    return dt
+
+
+# ============================================================
+# BUSCA DE EVENTOS
+# ============================================================
+
+def _last_event(
+    db: Session,
+    user_plant_id: int,
+) -> IrrigationEvent | None:
+    """
+    Retorna o último evento registrado para a planta.
+    """
+
     return (
         db.query(IrrigationEvent)
-        .filter(IrrigationEvent.user_plant_id == user_plant_id)
+        .filter(
+            IrrigationEvent.user_plant_id == user_plant_id
+        )
         .order_by(desc(IrrigationEvent.id))
         .first()
     )
 
 
-def _last_sensor(db: Session, user_plant_id: int) -> SensorReading | None:
+def _last_irrigation_event(
+    db: Session,
+    user_plant_id: int,
+) -> IrrigationEvent | None:
+    """
+    Retorna somente a última irrigação realmente realizada.
+
+    Isso é importante para o cooldown.
+
+    Um evento SKIPPED não deve reiniciar o intervalo
+    de irrigação.
+    """
+
+    return (
+        db.query(IrrigationEvent)
+        .filter(
+            IrrigationEvent.user_plant_id == user_plant_id,
+            IrrigationEvent.status == STATUS_IRRIGATED,
+        )
+        .order_by(desc(IrrigationEvent.id))
+        .first()
+    )
+
+
+# ============================================================
+# BUSCA DE SENSOR
+# ============================================================
+
+def _last_sensor(
+    db: Session,
+    user_plant_id: int,
+) -> SensorReading | None:
+    """
+    Retorna a leitura mais recente do sensor.
+    """
+
     return (
         db.query(SensorReading)
-        .filter(SensorReading.user_plant_id == user_plant_id)
+        .filter(
+            SensorReading.user_plant_id == user_plant_id
+        )
         .order_by(desc(SensorReading.id))
         .first()
     )
 
 
-def _ensure_aware(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
-
-
-def _get_moisture_percent(sensor: SensorReading | None) -> float | None:
+def _get_moisture_percent(
+    sensor: SensorReading | None,
+) -> float | None:
     """
-    Compatível com seu projeto:
-    - se existir current_moisture_percent, usa ele
-    - senão usa humidity (que no seu engine atual é o valor usado como "umidade do solo")
+    Obtém a umidade do sensor.
+
+    Compatível com o modelo atual:
+
+    humidity
+
+    E também com uma possível versão futura:
+
+    current_moisture_percent
     """
+
     if not sensor:
         return None
 
-    val = getattr(sensor, "current_moisture_percent", None)
-    if val is None:
-        val = getattr(sensor, "humidity", None)
+    value = getattr(
+        sensor,
+        "current_moisture_percent",
+        None,
+    )
 
-    return float(val) if val is not None else None
+    if value is None:
+        value = getattr(
+            sensor,
+            "humidity",
+            None,
+        )
+
+    if value is None:
+        return None
+
+    return float(value)
 
 
-def _get_rain_mm(sensor: SensorReading | None) -> float:
+def _get_rain_mm(
+    sensor: SensorReading | None,
+) -> float:
+    """
+    Obtém a quantidade de chuva da leitura.
+
+    Como o modelo atual ainda pode não possuir rain_mm,
+    o valor padrão será 0.
+    """
+
     if not sensor:
         return 0.0
-    val = getattr(sensor, "rain_mm", None)
-    if val is None:
-        return 0.0
-    return float(val or 0.0)
 
+    value = getattr(
+        sensor,
+        "rain_mm",
+        None,
+    )
+
+    if value is None:
+        return 0.0
+
+    return float(value or 0.0)
+
+
+# ============================================================
+# DECISÃO DA IRRIGAÇÃO
+# ============================================================
 
 def decide_for_rule(
     now: datetime,
@@ -86,41 +197,150 @@ def decide_for_rule(
     last_irrigation_at: datetime | None,
 ) -> tuple[bool, str, str]:
     """
+    Decide se a planta deve ser irrigada.
+
     Retorna:
-      (should_irrigate, reason_code, note_humana)
+
+    (
+        should_irrigate,
+        reason_code,
+        human_note
+    )
     """
-    # Regra desabilitada
+
+    # --------------------------------------------------------
+    # 1. REGRA DESABILITADA
+    # --------------------------------------------------------
+
     if not rule.enabled:
-        return False, REASON_RULE_DISABLED, "Regra desabilitada"
+        return (
+            False,
+            REASON_RULE_DISABLED,
+            "Regra desabilitada",
+        )
 
-    # Sem sensor
+    # --------------------------------------------------------
+    # 2. SEM SENSOR
+    # --------------------------------------------------------
+
     if moisture_percent is None:
-        return False, REASON_NO_SENSOR, "Sem leitura de sensor"
+        return (
+            False,
+            REASON_NO_SENSOR,
+            "Sem leitura de sensor",
+        )
 
-    # 1) Cooldown (min_interval_minutes)
+    # --------------------------------------------------------
+    # 3. COOLDOWN
+    # --------------------------------------------------------
+
     if last_irrigation_at is not None:
-        last_irrigation_at = _ensure_aware(last_irrigation_at)
-        next_allowed = last_irrigation_at + timedelta(minutes=rule.min_interval_minutes)
+
+        last_irrigation_at = _ensure_aware(
+            last_irrigation_at
+        )
+
+        next_allowed = (
+            last_irrigation_at
+            + timedelta(
+                minutes=rule.min_interval_minutes
+            )
+        )
+
         if now < next_allowed:
-            mins = int((next_allowed - now).total_seconds() // 60)
-            return False, REASON_COOLDOWN, f"Intervalo mínimo ainda não atingido ({mins} min)"
 
-    # 2) Chuva: se chover >= X mm, não irrigar
-    # (rain_skip_mm foi adicionado no model; se não existir por algum motivo, assume 0)
-    rain_skip_mm = float(getattr(rule, "rain_skip_mm", 0.0) or 0.0)
-    if rain_skip_mm > 0 and rain_mm >= rain_skip_mm:
-        return False, REASON_RAIN, f"Chuva detectada (rain_mm={rain_mm:.2f} >= {rain_skip_mm:.2f})"
+            remaining_seconds = (
+                next_allowed - now
+            ).total_seconds()
 
-    # 3) Umidade alta trava: se umidade >= Y%, não irrigar
-    moisture_stop = float(getattr(rule, "moisture_stop_percent", 100.0) or 100.0)
+            remaining_minutes = max(
+                0,
+                int(remaining_seconds // 60),
+            )
+
+            return (
+                False,
+                REASON_COOLDOWN,
+                (
+                    "Intervalo mínimo ainda não "
+                    f"atingido ({remaining_minutes} min)"
+                ),
+            )
+
+    # --------------------------------------------------------
+    # 4. CHUVA
+    # --------------------------------------------------------
+
+    rain_skip_mm = float(
+        getattr(
+            rule,
+            "rain_skip_mm",
+            0.0,
+        )
+        or 0.0
+    )
+
+    if (
+        rain_skip_mm > 0
+        and rain_mm >= rain_skip_mm
+    ):
+        return (
+            False,
+            REASON_RAIN,
+            (
+                "Chuva detectada "
+                f"(rain_mm={rain_mm:.2f} "
+                f">= {rain_skip_mm:.2f})"
+            ),
+        )
+
+    # --------------------------------------------------------
+    # 5. UMIDADE ALTA
+    # --------------------------------------------------------
+
+    moisture_stop = float(
+        getattr(
+            rule,
+            "moisture_stop_percent",
+            100.0,
+        )
+        or 100.0
+    )
+
     if moisture_percent >= moisture_stop:
-        return False, REASON_MOISTURE_HIGH, f"Umidade alta (={moisture_percent:.1f}% >= {moisture_stop:.1f}%)"
 
-    # 4) Regra principal (threshold_percent): irrigar se umidade <= limiar
+        return (
+            False,
+            REASON_MOISTURE_HIGH,
+            (
+                "Umidade alta "
+                f"(={moisture_percent:.1f}% "
+                f">= {moisture_stop:.1f}%)"
+            ),
+        )
+
+    # --------------------------------------------------------
+    # 6. REGRA PRINCIPAL
+    # --------------------------------------------------------
+
     if moisture_percent <= rule.threshold_percent:
-        return True, REASON_MOISTURE_LOW, "Umidade abaixo do limiar"
-    return False, REASON_MOISTURE_OK, "Umidade acima do limiar"
 
+        return (
+            True,
+            REASON_MOISTURE_LOW,
+            "Umidade abaixo do limiar",
+        )
+
+    return (
+        False,
+        REASON_MOISTURE_OK,
+        "Umidade acima do limiar",
+    )
+
+
+# ============================================================
+# REGISTRO DO EVENTO
+# ============================================================
 
 def log_event(
     db: Session,
@@ -136,7 +356,12 @@ def log_event(
     status: str,
     reason: str | None,
 ) -> IrrigationEvent:
-    ev = IrrigationEvent(
+    """
+    Registra o resultado da decisão do Engine
+    na tabela irrigation_events.
+    """
+
+    event = IrrigationEvent(
         user_id=user_id,
         user_plant_id=user_plant_id,
         stage=stage,
@@ -149,55 +374,141 @@ def log_event(
         status=status,
         reason=reason,
     )
-    db.add(ev)
+
+    db.add(event)
     db.commit()
-    db.refresh(ev)
-    return ev
+    db.refresh(event)
+
+    return event
 
 
-def run_engine_once(db: Session) -> dict:
+# ============================================================
+# ENGINE PRINCIPAL
+# ============================================================
+
+def run_engine_once(
+    db: Session,
+) -> dict:
     """
-    Agora retorna um resumo previsível pro front:
-    - plants_evaluated
-    - plants_irrigated
-    - plants_blocked
-    - blocked_breakdown (por reason)
-    - details (por planta)
+    Executa uma rodada do sistema de irrigação.
+
+    Para cada planta:
+
+    1. Busca a regra ativa
+    2. Busca o último sensor
+    3. Obtém umidade
+    4. Obtém chuva
+    5. Verifica última irrigação
+    6. Verifica cooldown
+    7. Verifica chuva
+    8. Verifica umidade alta
+    9. Verifica threshold
+    10. Registra o evento
+    11. Retorna o resultado
+
+    Retorno:
+
+    {
+        "plants_evaluated": ...,
+        "plants_irrigated": ...,
+        "plants_blocked": ...,
+        "blocked_breakdown": {...},
+        "details": [...],
+        "ran_at": ...
+    }
     """
+
     now = utcnow()
 
     plants_evaluated = 0
     plants_irrigated = 0
     plants_blocked = 0
+
     blocked_breakdown = defaultdict(int)
+
     details: list[dict] = []
 
-    user_plants = db.query(UserPlant).all()
+    # ========================================================
+    # BUSCA TODAS AS PLANTAS
+    # ========================================================
+
+    user_plants = (
+        db.query(UserPlant)
+        .all()
+    )
+
+    # ========================================================
+    # PROCESSA CADA PLANTA
+    # ========================================================
 
     for up in user_plants:
+
         plants_evaluated += 1
 
-        # pega regra (primeira) da planta
+        # ----------------------------------------------------
+        # REGRA ATIVA MAIS RECENTE
+        # ----------------------------------------------------
+
         rule = (
             db.query(IrrigationRule)
-            .filter(IrrigationRule.user_plant_id == up.id)
-            .order_by(IrrigationRule.id.asc())
+            .filter(
+                IrrigationRule.user_plant_id == up.id,
+                IrrigationRule.enabled == True,
+            )
+            .order_by(
+                IrrigationRule.id.desc()
+            )
             .first()
         )
 
-        last_sensor = _last_sensor(db, up.id)
-        moisture = _get_moisture_percent(last_sensor)
-        rain_mm = _get_rain_mm(last_sensor)
+        # ----------------------------------------------------
+        # ÚLTIMO SENSOR
+        # ----------------------------------------------------
 
-        last_ev = _last_event(db, up.id)
+        last_sensor = _last_sensor(
+            db,
+            up.id,
+        )
+
+        moisture = _get_moisture_percent(
+            last_sensor
+        )
+
+        rain_mm = _get_rain_mm(
+            last_sensor
+        )
+
+        # ----------------------------------------------------
+        # ÚLTIMA IRRIGAÇÃO REALIZADA
+        # ----------------------------------------------------
+
+        last_irrigation_event = (
+            _last_irrigation_event(
+                db,
+                up.id,
+            )
+        )
+
         last_irrigation_at = None
-        if last_ev and last_ev.should_irrigate == 1:
-            last_irrigation_at = last_ev.created_at
 
-        # Sem regra -> loga SKIPPED/NO_RULE e segue
+        if last_irrigation_event:
+
+            last_irrigation_at = (
+                last_irrigation_event.created_at
+            )
+
+        # ====================================================
+        # SEM REGRA
+        # ====================================================
+
         if rule is None:
+
             reason_code = REASON_NO_RULE
-            note = "Sem regra cadastrada para esta planta."
+
+            note = (
+                "Sem regra cadastrada "
+                "para esta planta."
+            )
 
             log_event(
                 db=db,
@@ -208,14 +519,17 @@ def run_engine_once(db: Session) -> dict:
                 threshold_percent=None,
                 should_irrigate=False,
                 duration_minutes=None,
-                rule_source="rule",
+                rule_source="engine",
                 note=note,
                 status=STATUS_SKIPPED,
                 reason=reason_code,
             )
 
             plants_blocked += 1
-            blocked_breakdown[reason_code] += 1
+
+            blocked_breakdown[
+                reason_code
+            ] += 1
 
             details.append(
                 {
@@ -227,22 +541,53 @@ def run_engine_once(db: Session) -> dict:
                     "moisture_percent": moisture,
                     "rain_mm": rain_mm,
                     "threshold_percent": None,
-                    "last_irrigation_at": last_irrigation_at.isoformat() if last_irrigation_at else None,
+                    "last_irrigation_at": (
+                        last_irrigation_at.isoformat()
+                        if last_irrigation_at
+                        else None
+                    ),
                 }
             )
+
             continue
 
-        should, reason_code, note = decide_for_rule(
-            now=now,
-            rule=rule,
-            moisture_percent=moisture,
-            rain_mm=rain_mm,
-            last_irrigation_at=last_irrigation_at,
+        # ====================================================
+        # DECIDE
+        # ====================================================
+
+        should_irrigate, reason_code, note = (
+            decide_for_rule(
+                now=now,
+                rule=rule,
+                moisture_percent=moisture,
+                rain_mm=rain_mm,
+                last_irrigation_at=(
+                    last_irrigation_at
+                ),
+            )
         )
 
-        status = STATUS_IRRIGATED if should else STATUS_SKIPPED
-        # Se irrigou, reason pode ficar None (ou guardar "MOISTURE_LOW")
-        reason_to_save = None if should else reason_code
+        # ====================================================
+        # DEFINE STATUS
+        # ====================================================
+
+        if should_irrigate:
+
+            status = STATUS_IRRIGATED
+
+            # Quando irrigou, não precisamos
+            # guardar um motivo de bloqueio.
+            reason_to_save = None
+
+        else:
+
+            status = STATUS_SKIPPED
+
+            reason_to_save = reason_code
+
+        # ====================================================
+        # REGISTRA EVENTO
+        # ====================================================
 
         log_event(
             db=db,
@@ -250,20 +595,40 @@ def run_engine_once(db: Session) -> dict:
             user_plant_id=up.id,
             stage=up.stage,
             moisture_percent=moisture,
-            threshold_percent=rule.threshold_percent,
-            should_irrigate=should,
-            duration_minutes=rule.duration_minutes if should else None,
-            rule_source="rule",
+            threshold_percent=(
+                rule.threshold_percent
+            ),
+            should_irrigate=should_irrigate,
+            duration_minutes=(
+                rule.duration_minutes
+                if should_irrigate
+                else None
+            ),
+            rule_source="engine",
             note=note,
             status=status,
             reason=reason_to_save,
         )
 
-        if should:
+        # ====================================================
+        # CONTADORES
+        # ====================================================
+
+        if should_irrigate:
+
             plants_irrigated += 1
+
         else:
+
             plants_blocked += 1
-            blocked_breakdown[reason_code] += 1
+
+            blocked_breakdown[
+                reason_code
+            ] += 1
+
+        # ====================================================
+        # DETALHES
+        # ====================================================
 
         details.append(
             {
@@ -274,16 +639,28 @@ def run_engine_once(db: Session) -> dict:
                 "note": note,
                 "moisture_percent": moisture,
                 "rain_mm": rain_mm,
-                "threshold_percent": rule.threshold_percent,
-                "last_irrigation_at": last_irrigation_at.isoformat() if last_irrigation_at else None,
+                "threshold_percent": (
+                    rule.threshold_percent
+                ),
+                "last_irrigation_at": (
+                    last_irrigation_at.isoformat()
+                    if last_irrigation_at
+                    else None
+                ),
             }
         )
+
+    # ========================================================
+    # RETORNO FINAL
+    # ========================================================
 
     return {
         "plants_evaluated": plants_evaluated,
         "plants_irrigated": plants_irrigated,
         "plants_blocked": plants_blocked,
-        "blocked_breakdown": dict(blocked_breakdown),
+        "blocked_breakdown": dict(
+            blocked_breakdown
+        ),
         "details": details,
         "ran_at": now.isoformat(),
     }
