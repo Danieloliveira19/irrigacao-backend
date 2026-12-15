@@ -1,17 +1,11 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database.base import Base
-from app.database.database import engine
-
-# IMPORTA MODELS para garantir que o SQLAlchemy "enxerga" tudo antes do create_all
-from app.models.user import User  # noqa: F401
-from app.models.plant_catalog import PlantCatalog  # noqa: F401
-from app.models.plant import Plant  # noqa: F401
-from app.models.user_plant import UserPlant  # noqa: F401
-from app.models.irrigation_rule import IrrigationRule  # noqa: F401
-from app.models.sensor import SensorReading  # noqa: F401
-from app.models.irrigation_event import IrrigationEvent  # noqa: F401
+from app.core.config import settings
+from app.database.database import SessionLocal, engine
+from app.database.init_db import init_db
 
 # Routers
 from app.routes.auth import router as auth_router
@@ -24,32 +18,38 @@ from app.routes.irrigation_engine import router as irrigation_engine_router
 from app.routes.irrigation_events import router as irrigation_events_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes import plant_stage_templates
+from app.routes.properties import router as properties_router
+from app.routes.reports import router as reports_router
+from app.services.catalog_service import CatalogService
 
-app = FastAPI(title="Sistema de Irrigação Inteligente", version="1.0.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Banco: aplica as migrações do Alembic (ou atualiza um banco antigo)
+    init_db(engine)
+    # Catálogo de culturas e fases sempre igual aos arquivos de app/data
+    with SessionLocal() as db:
+        CatalogService(db).sync_all()
+    yield
 
-# Ajuste: CORS correto (sem "*") para não dar conflito com credentials
-ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://192.168.0.9:3000",
-    "http://192.168.0.11:3000",
-]
 
+app = FastAPI(
+    title="Irriva - Sistema de Irrigação Inteligente",
+    version="1.2.0",
+    lifespan=lifespan,
+)
+
+# Origens liberadas vêm do .env (ALLOWED_ORIGINS, separadas por vírgula)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-@app.on_event("startup")
-def startup():
-    Base.metadata.create_all(bind=engine)
-
-
-@app.get("/")
+@app.get("/", tags=["health"])
+@app.get("/health", tags=["health"])
 def health():
     return {"status": "ok"}
 
@@ -65,3 +65,5 @@ app.include_router(irrigation_engine_router)
 app.include_router(irrigation_events_router)
 app.include_router(dashboard_router)
 app.include_router(plant_stage_templates.router)
+app.include_router(properties_router)
+app.include_router(reports_router)

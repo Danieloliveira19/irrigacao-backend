@@ -5,6 +5,7 @@ from sqlalchemy import desc
 
 from app.models.user_plant import UserPlant
 from app.models.plant_catalog import PlantCatalog
+from app.models.plant import Plant
 from app.models.irrigation_rule import IrrigationRule
 from app.models.sensor import SensorReading
 from app.models.irrigation_event import IrrigationEvent
@@ -23,7 +24,8 @@ class DashboardService:
         return (
             self.db.query(SensorReading)
             .filter(
-                SensorReading.user_plant_id == user_plant_id
+                SensorReading.user_plant_id == user_plant_id,
+                SensorReading.humidity.isnot(None),
             )
             .order_by(desc(SensorReading.id))
             .first()
@@ -160,6 +162,13 @@ class DashboardService:
 
             if catalog:
                 plant_name = catalog.name
+            elif up.plant_id:
+                custom = (
+                    self.db.query(Plant)
+                    .filter(Plant.id == up.plant_id)
+                    .first()
+                )
+                plant_name = custom.name if custom else None
 
             # --------------------------------------------------
             # REGRA
@@ -230,7 +239,10 @@ class DashboardService:
 
             recommended_volume = None
 
-            if catalog:
+            if rule and rule.volume_liters is not None:
+                recommended_volume = rule.volume_liters
+
+            elif catalog:
                 recommended_volume = (
                     catalog.default_volume_liters
                 )
@@ -385,8 +397,18 @@ class DashboardService:
         # RETORNO
         # ======================================================
 
+        # Consumo de água (estimado) hoje e nos últimos 7 dias
+        from app.services.water_report_service import WaterReportService
+
+        water = WaterReportService(self.db, user_id).report(group_by="day")
+        days = water["items"]
+
         return {
             "user_id": user_id,
+
+            "water_liters_today": days[-1]["liters"] if days else 0.0,
+            "water_liters_7d": round(sum(d["liters"] for d in days[-7:]), 2),
+            "water_liters_30d": water["total_liters"],
 
             "total_plants": total_plants,
 
@@ -414,4 +436,4 @@ class DashboardService:
             ),
 
             "plants": plants,
-        }
+        }

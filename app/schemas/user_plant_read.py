@@ -13,6 +13,8 @@ class UserPlantRead(BaseModel):
 
     plant_id: int | None = None
 
+    zone_id: int | None = None
+
     plant_name: str
 
     scientific_name: str | None = None
@@ -45,6 +47,17 @@ class UserPlantRead(BaseModel):
 
     recommended_volume_liters: float | None = None
 
+    # Alvo da irrigação (% do sensor) e base agronômica da regra
+    target_percent: float | None = None
+
+    soil_type: str | None = None
+
+    irrigation_system: str | None = None
+
+    kc: float | None = None
+
+    sensitivity: str | None = None
+
     status: str
 
     last_irrigation_at: datetime | None = None
@@ -53,4 +66,4 @@ class UserPlantRead(BaseModel):
 
     planted_at: datetime | None = None
 
-    created_at: datetime | None = None
+    created_at: datetime | None = None

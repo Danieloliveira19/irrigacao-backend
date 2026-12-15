@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 # ------------------------
@@ -8,6 +8,8 @@ from pydantic import BaseModel
 # ------------------------
 
 class UserPlantOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
 
     user_id: int
@@ -15,6 +17,8 @@ class UserPlantOut(BaseModel):
     catalog_id: int | None = None
 
     plant_id: int | None = None
+
+    zone_id: int | None = None
 
     nickname: str | None = None
 
@@ -30,8 +34,6 @@ class UserPlantOut(BaseModel):
 
     created_at: datetime
 
-    class Config:
-        from_attributes = True
 
 
 # ------------------------
@@ -41,6 +43,21 @@ class UserPlantOut(BaseModel):
 class AddFromCatalogIn(BaseModel):
     catalog_id: int
     stage: str
+
+    # Solo e sistema usados no cálculo da regra
+    # (padrão: solo MEDIO e o sistema padrão da cultura, normalmente DRIP)
+    soil_type: str | None = None
+    irrigation_system: str | None = None
+
+    # Setor da planta: se informado, solo e sistema vêm do setor
+    # (a não ser que soil_type/irrigation_system sejam enviados)
+    zone_id: int | None = None
+
+    nickname: str | None = None
+    notes: str | None = None
+    quantity: int = 1
+    area_m2: float | None = None
+    planted_at: datetime | None = None
 
 
 # ------------------------
@@ -75,7 +92,11 @@ class AddCustomPlantIn(BaseModel):
 
     default_volume_liters: float
 
-    stage: str
+    stage: str = "DEVELOPMENT"
+
+    zone_id: int | None = None
+
+    planted_at: datetime | None = None
 
 
 # ------------------------

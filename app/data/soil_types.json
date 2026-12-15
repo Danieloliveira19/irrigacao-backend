@@ -1,0 +1,23 @@
+[
+    {
+        "code": "ARENOSO",
+        "name": "Arenoso (textura leve)",
+        "field_capacity_percent": 15.0,
+        "wilting_point_percent": 6.0,
+        "notes": "Suposição baseada nas faixas da FAO-56 Tab. 19 (areia franca). Retém pouca água: irrigações curtas e frequentes."
+    },
+    {
+        "code": "MEDIO",
+        "name": "Médio (franco)",
+        "field_capacity_percent": 30.0,
+        "wilting_point_percent": 14.0,
+        "notes": "Padrão do sistema. Dentro das faixas da FAO-56 Tab. 19 para solo franco."
+    },
+    {
+        "code": "ARGILOSO",
+        "name": "Argiloso",
+        "field_capacity_percent": 36.0,
+        "wilting_point_percent": 22.0,
+        "notes": "Suposição baseada nas faixas da FAO-56 Tab. 19 (argila). Comum nos Latossolos da região de Mogi Mirim."
+    }
+]

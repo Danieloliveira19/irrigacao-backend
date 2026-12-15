@@ -1,7 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class IrrigationRuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
     user_plant_id: int
 
@@ -16,8 +17,12 @@ class IrrigationRuleOut(BaseModel):
     rain_skip_mm: float
     moisture_stop_percent: float
 
-    class Config:
-        from_attributes = True
+    # ===== Base agronômica =====
+    soil_type: str | None = None
+    irrigation_system: str | None = None
+    threshold_ad_percent: float | None = None
+    volume_liters: float | None = None
+
 
 
 class IrrigationRulePatchIn(BaseModel):
@@ -30,3 +35,4 @@ class IrrigationRulePatchIn(BaseModel):
     # ===== NOVAS REGRAS =====
     rain_skip_mm: float | None = None
     moisture_stop_percent: float | None = None
+    volume_liters: float | None = None

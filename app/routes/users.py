@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.database.deps import get_db
 from app.models.user import User
 from app.schemas.user import UserOut
-from app.routes.auth import get_current_user
+from app.core.dependencies import get_current_user
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -31,4 +31,4 @@ def get_user(
             detail="Usuário não encontrado"
         )
 
-    return user
+    return user

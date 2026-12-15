@@ -12,6 +12,8 @@ class IrrigationEvent(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     user_plant_id = Column(Integer, ForeignKey("user_plants.id"), nullable=False, index=True)
 
+    zone_id = Column(Integer, ForeignKey("irrigation_zones.id"), nullable=True, index=True)
+
     stage = Column(String, nullable=True)
 
     # ✅ IMPORTANTE: deixar NULL permitido evita seu erro NOT NULL
@@ -30,5 +32,13 @@ class IrrigationEvent(Base):
 
     # RAIN | MOISTURE_HIGH | COOLDOWN | NO_SENSOR | ...
     reason = Column(String, nullable=True)
+
+    # ===== CONSUMO DE ÁGUA =====
+    # Litros usados na irrigação (só para status IRRIGATED)
+    volume_liters = Column(Float, nullable=True)
+
+    # FLOW_RATE (vazão do setor x tempo) | RULE_ESTIMATE (cálculo agronômico)
+    # | FLOW_SENSOR (medido, futuro)
+    volume_source = Column(String, nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

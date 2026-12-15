@@ -1,0 +1,47 @@
+[
+    {
+        "code": "DRIP",
+        "name": "Gotejamento",
+        "efficiency": 0.9,
+        "wetted_fraction": 0.6,
+        "application_rate_mm_h": 5.0,
+        "localized": true,
+        "notes": "Padrão. Eficiência típica 85 a 95%."
+    },
+    {
+        "code": "MICRO_SPRINKLER",
+        "name": "Microaspersão",
+        "efficiency": 0.85,
+        "wetted_fraction": 0.8,
+        "application_rate_mm_h": 8.0,
+        "localized": true,
+        "notes": null
+    },
+    {
+        "code": "SPRINKLER",
+        "name": "Aspersão",
+        "efficiency": 0.75,
+        "wetted_fraction": 1.0,
+        "application_rate_mm_h": 10.0,
+        "localized": false,
+        "notes": "Molha as folhas; Embrapa recomenda evitar em tomate por favorecer doenças."
+    },
+    {
+        "code": "FURROW",
+        "name": "Sulco",
+        "efficiency": 0.6,
+        "wetted_fraction": 1.0,
+        "application_rate_mm_h": 20.0,
+        "localized": false,
+        "notes": null
+    },
+    {
+        "code": "MANUAL",
+        "name": "Manual (mangueira ou regador)",
+        "efficiency": 0.7,
+        "wetted_fraction": 1.0,
+        "application_rate_mm_h": 15.0,
+        "localized": false,
+        "notes": null
+    }
+]

@@ -1,11 +1,9 @@
-import json
-from pathlib import Path
-
 from sqlalchemy.orm import Session
 
 from app.models.plant_catalog import PlantCatalog
-from app.models.plant_stage_template import PlantStageTemplate
 from app.repositories.stage_repository import StageRepository
+from app.services import agronomy
+from app.services.catalog_service import CatalogService
 
 
 class StageService:
@@ -14,58 +12,51 @@ class StageService:
         self.db = db
         self.repository = StageRepository(db)
 
-    def get_catalog_stages(self, catalog_id: int):
-        return self.repository.get_by_catalog_id(catalog_id)
+    def get_catalog_stages(
+        self,
+        catalog_id: int,
+        soil_type: str | None = None,
+        irrigation_system: str | None = None,
+        area_m2: float | None = None,
+    ) -> list[dict]:
+        """
+        Fases da planta com a regra calculada para o solo e o sistema
+        informados (padrão: solo médio + sistema padrão da cultura).
+        """
+        catalog = (
+            self.db.query(PlantCatalog)
+            .filter(PlantCatalog.id == catalog_id)
+            .first()
+        )
+        templates = self.repository.get_by_catalog_id(catalog_id)
+
+        result = []
+        for template in templates:
+            data = {
+                column.name: getattr(template, column.name)
+                for column in template.__table__.columns
+            }
+            if template.threshold_ad_percent is not None:
+                computed = agronomy.compute_for_template(
+                    template,
+                    catalog,
+                    soil_type=soil_type,
+                    irrigation_system=irrigation_system,
+                    area_m2=area_m2,
+                )
+                data.update(
+                    soil_type=computed["soil_type"],
+                    irrigation_system=computed["irrigation_system"],
+                    threshold_ad_percent=computed["threshold_ad_percent"],
+                    threshold_percent=computed["threshold_percent"],
+                    target_percent=computed["target_percent"],
+                    duration_minutes=computed["duration_minutes"],
+                    recommended_volume_liters=computed["volume_liters_per_m2"],
+                    volume_liters=computed["volume_liters"],
+                )
+            result.append(data)
+
+        return result
 
     def seed_stages(self):
-
-        if self.repository.count() > 0:
-            return {
-                "ok": True,
-                "message": "Stages already seeded",
-            }
-
-        json_path = (
-            Path(__file__)
-            .resolve()
-            .parent.parent
-            / "data"
-            / "plant_stage_templates.json"
-        )
-
-        with open(json_path, "r", encoding="utf-8") as file:
-            stages_data = json.load(file)
-
-        plants = self.db.query(PlantCatalog).all()
-
-        plant_map = {plant.name: plant.id for plant in plants}
-
-        items = []
-
-        for stage in stages_data:
-
-            plant_name = stage["plant"]
-
-            if plant_name not in plant_map:
-                continue
-
-            items.append(
-                PlantStageTemplate(
-                    plant_catalog_id=plant_map[plant_name],
-                    stage=stage["stage"],
-                    description=stage["description"],
-                    threshold_percent=stage["threshold_percent"],
-                    duration_minutes=stage["duration_minutes"],
-                    min_interval_minutes=stage["min_interval_minutes"],
-                    recommended_volume_liters=stage[
-                        "recommended_volume_liters"
-                    ],
-                )
-            )
-
-        self.repository.create_many(items)
-
-        return {
-            "ok": True,
-            "seeded": len(items),
-        }
+        return CatalogService(self.db).sync_stages()

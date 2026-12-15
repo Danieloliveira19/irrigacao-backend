@@ -42,6 +42,23 @@ class PlantCatalog(Base):
 
     default_volume_liters = Column(Float, nullable=False)
 
+    # ===== Dados agronômicos (app/data/plant_catalog.json) =====
+    # Sistema de irrigação padrão (DRIP = gotejamento)
+    default_irrigation_system = Column(String, nullable=True)
+
+    # Duração aproximada do ciclo (dias)
+    cycle_days = Column(Integer, nullable=True)
+
+    # Fase mais sensível à falta de água
+    critical_phase = Column(String, nullable=True)
+
+    # Ajuste da AD de irrigação para aspersão/sulco/manual (pontos, negativo)
+    non_drip_ad_offset = Column(Float, nullable=True)
+
+    # Fontes e suposições (texto, separado por " | ")
+    sources = Column(String, nullable=True)
+    assumptions = Column(String, nullable=True)
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),

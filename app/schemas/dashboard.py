@@ -36,4 +36,9 @@ class DashboardOut(BaseModel):
 
     last_event_at: str | None
 
-    plants: list[DashboardPlantOut]
+    # Consumo de água estimado (litros)
+    water_liters_today: float = 0.0
+    water_liters_7d: float = 0.0
+    water_liters_30d: float = 0.0
+
+    plants: list[DashboardPlantOut]

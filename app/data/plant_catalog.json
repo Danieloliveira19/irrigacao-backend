@@ -3,22 +3,231 @@
         "name": "Alface",
         "scientific_name": "Lactuca sativa",
         "category": "Folhosa",
-        "description": "Folhosa de ciclo curto com alta necessidade hídrica.",
+        "description": "Folhosa de ciclo curto, raiz rasa e muito sensível à falta de água na formação da cabeça.",
         "water_requirement": "Alta",
+        "cycle_days": 60,
+        "non_drip_ad_offset": 0,
+        "critical_phase": "Formação da cabeça",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
         "image_url": "/images/catalog/alface.png",
-        "default_threshold_percent": 35,
-        "default_duration_minutes": 15,
-        "default_volume_liters": 2
+        "default_irrigation_system": "DRIP"
     },
     {
         "name": "Tomate",
         "scientific_name": "Solanum lycopersicum",
         "category": "Frutífera",
-        "description": "Necessita irrigação frequente principalmente durante frutificação.",
-        "water_requirement": "Média-Alta",
+        "description": "Tomate de mesa tutorado. Floração e frutificação são as fases mais sensíveis; evite oscilações de umidade.",
+        "water_requirement": "Alta",
+        "cycle_days": 145,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Floração e frutificação",
+        "sources": [
+            "Braga, Feltrim e Borges, Produção Integrada de Tomate Tutorado, cap. 7 (Embrapa)",
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
         "image_url": "/images/catalog/tomate.png",
-        "default_threshold_percent": 40,
-        "default_duration_minutes": 25,
-        "default_volume_liters": 5
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Morango",
+        "scientific_name": "Fragaria x ananassa",
+        "category": "Frutífera",
+        "description": "Raiz muito rasa (20 a 30 cm). Pede irrigação frequente e em pequenas lâminas, principalmente na floração e frutificação.",
+        "water_requirement": "Alta",
+        "cycle_days": 240,
+        "non_drip_ad_offset": 0,
+        "critical_phase": "Pós-transplante, floração e frutificação",
+        "sources": [
+            "Costa, Coelho e Coelho Filho, Irrigação do morangueiro, Inf. Agropec. 28(236), 2007",
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": "Kc da fase vegetativa (0,60) interpolado entre Kc inicial e médio.",
+        "image_url": "/images/catalog/morango.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Pimentão",
+        "scientific_name": "Capsicum annuum",
+        "category": "Fruto",
+        "description": "Sensível à falta de água na floração e frutificação (queda de flores e frutos).",
+        "water_requirement": "Média-Alta",
+        "cycle_days": 150,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Floração e frutificação",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/pimentao.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Couve-manteiga",
+        "scientific_name": "Brassica oleracea var. acephala",
+        "category": "Folhosa",
+        "description": "Folhosa de colheita contínua de folhas.",
+        "water_requirement": "Média-Alta",
+        "cycle_days": 150,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Desenvolvimento das folhas",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica"
+        ],
+        "assumptions": "Sem dados próprios na FAO-56: usa os valores do repolho (mesma espécie).",
+        "image_url": "/images/catalog/couve-manteiga.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Rúcula",
+        "scientific_name": "Eruca sativa",
+        "category": "Folhosa",
+        "description": "Folhosa de ciclo muito curto e semeadura direta; raiz rasa.",
+        "water_requirement": "Alta",
+        "cycle_days": 40,
+        "non_drip_ad_offset": 0,
+        "critical_phase": "Germinação e crescimento das folhas",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica"
+        ],
+        "assumptions": "Sem dados próprios na FAO-56: usa valores de folhosas de raiz rasa (alface e espinafre, p 0,20 a 0,30).",
+        "image_url": "/images/catalog/rucula.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Cenoura",
+        "scientific_name": "Daucus carota",
+        "category": "Raiz",
+        "description": "Semeadura direta. Os primeiros 40 dias (germinação e estabelecimento) são críticos.",
+        "water_requirement": "Média",
+        "cycle_days": 100,
+        "non_drip_ad_offset": 0,
+        "critical_phase": "Primeiros 40 dias",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/cenoura.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Repolho",
+        "scientific_name": "Brassica oleracea var. capitata",
+        "category": "Folhosa",
+        "description": "Mais tolerante na fase vegetativa; sensível na formação da cabeça.",
+        "water_requirement": "Média",
+        "cycle_days": 100,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Formação da cabeça",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/repolho.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Brócolis",
+        "scientific_name": "Brassica oleracea var. italica",
+        "category": "Inflorescência",
+        "description": "Sensível à falta de água na formação da inflorescência (cabeça).",
+        "water_requirement": "Média",
+        "cycle_days": 100,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Formação da inflorescência",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/brocolis.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Pepino",
+        "scientific_name": "Cucumis sativus",
+        "category": "Fruto",
+        "description": "Raiz mais profunda e mais tolerante a esgotamento de água, exceto na floração e frutificação.",
+        "water_requirement": "Média",
+        "cycle_days": 100,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Floração e frutificação",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica",
+            "Embrapa, Irrigação e fertirrigação em hortaliças, cap. 5: tensões críticas (kPa)"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/pepino.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Abobrinha",
+        "scientific_name": "Cucurbita pepo",
+        "category": "Fruto",
+        "description": "Semeadura direta ou muda; fase mais sensível é a frutificação.",
+        "water_requirement": "Média",
+        "cycle_days": 90,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Frutificação",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/abobrinha.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Cebolinha",
+        "scientific_name": "Allium fistulosum",
+        "category": "Condimento",
+        "description": "Raiz rasa; colheitas sucessivas por rebrota.",
+        "water_requirement": "Média-Alta",
+        "cycle_days": 90,
+        "non_drip_ad_offset": 0,
+        "critical_phase": "Desenvolvimento das folhas",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica"
+        ],
+        "assumptions": "Usa os valores de cebola verde (green onion) da FAO-56 e da cebola na Embrapa.",
+        "image_url": "/images/catalog/cebolinha.png",
+        "default_irrigation_system": "DRIP"
+    },
+    {
+        "name": "Feijão-vagem",
+        "scientific_name": "Phaseolus vulgaris",
+        "category": "Leguminosa",
+        "description": "Sensível na floração e na formação das vagens (queda de flores).",
+        "water_requirement": "Média",
+        "cycle_days": 90,
+        "non_drip_ad_offset": -15,
+        "critical_phase": "Floração e formação das vagens",
+        "sources": [
+            "FAO-56 (Allen et al., 1998), Tab. 12 (Kc) e Tab. 22 (raiz, fator p)",
+            "Embrapa Hortaliças, Circular Técnica 146 (2016): AD para irrigar e fase crítica"
+        ],
+        "assumptions": null,
+        "image_url": "/images/catalog/feijao-vagem.png",
+        "default_irrigation_system": "DRIP"
     }
 ]

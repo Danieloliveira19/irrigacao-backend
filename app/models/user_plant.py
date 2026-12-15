@@ -35,6 +35,14 @@ class UserPlant(Base):
         nullable=True,
     )
 
+    # Setor de irrigação (opcional)
+    zone_id = Column(
+        Integer,
+        ForeignKey("irrigation_zones.id"),
+        nullable=True,
+        index=True,
+    )
+
     # Nome personalizado
     nickname = Column(String, nullable=True)
 
@@ -62,4 +70,4 @@ class UserPlant(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
-    )
+    )

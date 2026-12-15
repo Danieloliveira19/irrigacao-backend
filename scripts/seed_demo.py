@@ -1,169 +1,137 @@
+"""
+Cria dados de demonstração usando a própria API (sem servidor rodando).
+
+Uso (na pasta IrrigacaoBackend):
+    python -m scripts.seed_demo
+
+O que faz:
+1. Cria (ou faz login) o usuário demo
+2. Popula o catálogo e as fases das plantas
+3. Adiciona uma alface ao usuário
+4. Cria a propriedade "Sítio Demo" (Mogi Mirim) com um setor
+5. Cadastra um sensor de umidade e envia uma leitura
+"""
+
 from __future__ import annotations
 
 import sys
-from typing import Any, Optional
+from typing import Any
 
 from fastapi.testclient import TestClient
+
 from app.main import app
 
-
-client = TestClient(app)
-
-# =====================
-# CONFIG DEMO
-# =====================
-DEMO_EMAIL = "demo@irrigacao.local"
+DEMO_EMAIL = "demo@irriva.com.br"
 DEMO_NAME = "Usuário Demo"
 DEMO_PASSWORD = "123456"
-DEMO_PLANT_NICKNAME = "Minha Planta (demo)"
-DEFAULT_STAGE = "vegetative"  # ajuste se necessário
+DEMO_PLANT_NICKNAME = "Canteiro demo"
+DEMO_STAGE = "VEGETATIVE"
 
 
-# =====================
-# HELPERS HTTP
-# =====================
-def req(method: str, url: str, payload: Optional[dict] = None, ok=(200, 201)):
-    r = client.request(method, url, json=payload)
-    if r.status_code not in ok:
+def req(client: TestClient, method: str, url: str, headers=None, payload=None) -> Any:
+    r = client.request(method, url, json=payload, headers=headers)
+    if r.status_code not in (200, 201):
         raise RuntimeError(f"{method} {url} -> {r.status_code}: {r.text}")
     return r.json() if r.content else None
 
 
-def try_get(urls: list[str]):
-    last_error = None
-    for url in urls:
-        try:
-            return req("GET", url)
-        except Exception as e:
-            last_error = e
-    raise RuntimeError(f"Falha em todas as rotas GET {urls}. Último erro: {last_error}")
+def login_or_register(client: TestClient) -> dict:
+    r = client.post("/auth/login", json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD})
+    if r.status_code != 200:
+        r = client.post(
+            "/auth/register",
+            json={"name": DEMO_NAME, "email": DEMO_EMAIL, "password": DEMO_PASSWORD},
+        )
+    r.raise_for_status()
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-# =====================
-# STEPS SEED
-# =====================
-def ensure_user() -> dict[str, Any]:
-    print("1) Criando/localizando usuário demo...")
+def main() -> None:
+    with TestClient(app) as client:
+        print("1) Usuário demo...")
+        headers = login_or_register(client)
+        user_id = req(client, "GET", "/auth/me", headers)["id"]
 
-    payload = {
-        "name": DEMO_NAME,
-        "email": DEMO_EMAIL,
-        "password": DEMO_PASSWORD,
-    }
+        print("2) Catálogo e fases...")
+        req(client, "POST", "/plants/catalog/seed", headers)
+        req(client, "POST", "/plants/catalog/seed-stages", headers)
+        catalog = req(client, "GET", "/plants/catalog/")
+        alface = next(p for p in catalog if p["name"] == "Alface")
 
-    try:
-        return req("POST", "/users/", payload)
-    except Exception:
-        users = try_get(["/users/", "/users"])
-        for u in users:
-            if u.get("email") == DEMO_EMAIL:
-                return u
+        print("3) Propriedade e setor...")
+        props = req(client, "GET", "/properties", headers)
+        prop = next((p for p in props if p["name"] == "Sítio Demo"), None) or req(
+            client,
+            "POST",
+            "/properties",
+            headers,
+            {
+                "name": "Sítio Demo",
+                "city": "Mogi Mirim",
+                "state": "SP",
+                "latitude": -22.4319,
+                "longitude": -46.9578,
+            },
+        )
+        zones = req(client, "GET", f"/properties/{prop['id']}/zones", headers)
+        zone = zones[0] if zones else req(
+            client,
+            "POST",
+            f"/properties/{prop['id']}/zones",
+            headers,
+            {
+                "name": "Canteiro 1",
+                "soil_type": "MEDIO",
+                "irrigation_system": "DRIP",
+                "flow_rate_lpm": 6.0,
+                "area_m2": 20,
+            },
+        )
 
-        raise RuntimeError("Usuário demo não encontrado e não pôde ser criado.")
+        print("4) Adicionando planta no setor...")
+        up = req(
+            client,
+            "POST",
+            f"/users/{user_id}/plants/from-catalog",
+            headers,
+            {
+                "catalog_id": alface["id"],
+                "stage": DEMO_STAGE,
+                "nickname": DEMO_PLANT_NICKNAME,
+                "zone_id": zone["id"],
+                "area_m2": 10,
+            },
+        )
 
+        print("5) Sensor de umidade e leitura (24%)...")
+        sensor = req(
+            client,
+            "POST",
+            f"/properties/{prop['id']}/sensors",
+            headers,
+            {"name": f"Umidade {up['id']}", "sensor_type": "SOIL_MOISTURE",
+             "user_plant_id": up["id"]},
+        )
+        decision = req(
+            client,
+            "POST",
+            f"/sensors/{sensor['id']}/readings",
+            headers,
+            {"moisture_percent": 24.0},
+        )["decision"]
 
-def seed_catalog():
-    print("2) Seed catálogo...")
-    return req("POST", "/plants/catalog/seed", {})
-
-
-def get_first_catalog_item() -> dict[str, Any]:
-    print("3) Pegando primeiro item do catálogo...")
-    catalog = try_get(["/plants/catalog/", "/plants/catalog"])
-
-    if not isinstance(catalog, list) or not catalog:
-        raise RuntimeError("Catálogo vazio após seed.")
-
-    return catalog[0]
-
-
-def create_user_plant_from_catalog(user_id: int, catalog_id: int) -> dict[str, Any]:
-    print("4) Criando user plant a partir do catálogo...")
-
-    payload = {
-        "catalog_id": catalog_id,
-        "nickname": DEMO_PLANT_NICKNAME,
-    }
-
-    return req("POST", f"/users/{user_id}/plants/from-catalog", payload)
-
-
-def set_stage(user_id: int, user_plant_id: int):
-    print("5) Definindo estágio da planta...")
-
-    payload = {"stage": DEFAULT_STAGE}
-    return req("PUT", f"/users/{user_id}/plants/{user_plant_id}/stage", payload)
-
-
-def create_sensor_reading(user_id: int, user_plant_id: int):
-    print("6) Criando leitura de sensor (fake)...")
-
-    payload = {
-        "soil_moisture": 35.0,
-        "air_temperature": 27.0,
-        "air_humidity": 60.0,
-        "rain_mm": 0.0,
-    }
-
-    return req(
-        "POST",
-        f"/users/{user_id}/plants/{user_plant_id}/sensor-reading",
-        payload,
-    )
-
-
-def run_engine():
-    print("7) Executando engine de irrigação...")
-    return req("POST", "/engine/run", {})
-
-
-def show_results(user_id: int, user_plant_id: int):
-    print("8) Buscando eventos e dashboard...")
-
-    events_user = req("GET", f"/events/user/{user_id}")
-    events_plant = req("GET", f"/events/plant/{user_plant_id}")
-    dashboard = req("GET", f"/dashboard/user/{user_id}")
-
-    print("\n===== RESULTADO FINAL =====")
-    print(f"User ID: {user_id}")
-    print(f"UserPlant ID: {user_plant_id}")
-    print(f"Eventos do usuário: {len(events_user)}")
-    print(f"Eventos da planta: {len(events_plant)}")
-    print("Dashboard:")
-    print(dashboard)
-
-
-# =====================
-# MAIN
-# =====================
-def main():
-    user = ensure_user()
-    user_id = user["id"]
-
-    seed_catalog()
-    catalog_item = get_first_catalog_item()
-    catalog_id = catalog_item["id"]
-
-    user_plant = create_user_plant_from_catalog(user_id, catalog_id)
-    user_plant_id = user_plant["id"]
-
-    set_stage(user_id, user_plant_id)
-
-    try:
-        create_sensor_reading(user_id, user_plant_id)
-    except Exception as e:
-        print(f"(sensor-reading ignorado: {e})")
-
-    run_engine()
-    show_results(user_id, user_plant_id)
-
-    print("\n✅ SEED FINALIZADO COM SUCESSO!")
+        print("\n===== RESULTADO =====")
+        print(f"Usuário: {DEMO_EMAIL} / senha {DEMO_PASSWORD} (id {user_id})")
+        print(f"Propriedade: {prop['name']} / setor {zone['name']}")
+        print(f"Planta: {up['id']} -> {decision['status']} ({decision['note']})")
+        if decision.get("volume_liters"):
+            print(f"Água: {decision['volume_liters']} L em {decision['duration_minutes']} min")
+        print("\nSeed finalizado.")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except Exception as e:
-        print("\n❌ ERRO NO SEED")
-        print(e)
+    except Exception as e:  # noqa: BLE001
+        print("\nERRO NO SEED:", e)
         sys.exit(1)

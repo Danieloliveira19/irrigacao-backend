@@ -20,7 +20,7 @@ class StageRepository:
             .filter(
                 PlantStageTemplate.plant_catalog_id == catalog_id
             )
-            .order_by(PlantStageTemplate.id)
+            .order_by(PlantStageTemplate.stage_order, PlantStageTemplate.id)
             .all()
         )
 

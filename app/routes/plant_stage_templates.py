@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database.deps import get_db
@@ -22,10 +22,23 @@ router = APIRouter(
 )
 def get_catalog_stages(
     catalog_id: int,
+    soil_type: str | None = Query(None, description="ARENOSO, MEDIO ou ARGILOSO"),
+    irrigation_system: str | None = Query(
+        None, description="DRIP, MICRO_SPRINKLER, SPRINKLER, FURROW ou MANUAL"
+    ),
+    area_m2: float | None = Query(None, gt=0),
     db: Session = Depends(get_db),
 ):
     """
-    Lista todas as fases de uma planta do catálogo.
+    Lista as fases de uma planta do catálogo com a regra de irrigação
+    calculada para o solo e o sistema informados.
     """
-
-    return StageService(db).get_catalog_stages(catalog_id)
+    try:
+        return StageService(db).get_catalog_stages(
+            catalog_id,
+            soil_type=soil_type,
+            irrigation_system=irrigation_system,
+            area_m2=area_m2,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

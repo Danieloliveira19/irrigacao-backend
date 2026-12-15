@@ -5,17 +5,15 @@ Utilizados para:
 - Cadastro
 - Login
 - Resposta JWT
-
-Controlam os dados recebidos e enviados pela API.
 """
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserRegister(BaseModel):
-    name: str
+    name: str = Field(min_length=2, max_length=120)
     email: EmailStr
-    password: str
+    password: str = Field(min_length=6, max_length=72)
 
 
 class UserLogin(BaseModel):
@@ -26,3 +24,7 @@ class UserLogin(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class UserUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)

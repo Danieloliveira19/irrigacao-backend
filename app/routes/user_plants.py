@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.core.dependencies import require_path_user
 from app.database.deps import get_db
 
 from app.schemas.user_plant import (
@@ -16,12 +17,15 @@ from app.schemas.user_plant_read import (
     UserPlantRead,
 )
 
+from app.schemas.farm import AssignZoneIn
+from app.services.farm_service import FarmService
 from app.services.user_plant_service import UserPlantService
 
 
 router = APIRouter(
     prefix="/users/{user_id}/plants",
     tags=["User Plants"],
+    dependencies=[Depends(require_path_user)],
 )
 
 
@@ -97,3 +101,36 @@ def update_stage(
         user_plant_id,
         payload,
     )
+
+@router.put(
+    "/{user_plant_id}/zone",
+    response_model=UserPlantOut,
+)
+def assign_zone(
+    user_id: int,
+    user_plant_id: int,
+    payload: AssignZoneIn,
+    db: Session = Depends(get_db),
+):
+    """
+    Coloca a planta em um setor (ou tira, com zone_id = null).
+    Plantas do catálogo têm a regra recalculada com o solo e o sistema
+    do setor.
+    """
+    return FarmService(db, user_id).assign_zone(user_plant_id, payload.zone_id)
+
+
+@router.delete(
+    "/{user_plant_id}",
+    status_code=204,
+)
+def delete_user_plant(
+    user_id: int,
+    user_plant_id: int,
+    db: Session = Depends(get_db),
+):
+    """
+    Remove a planta do usuário junto com a regra, as leituras e o
+    histórico dela. Sensores ligados a ela ficam sem planta e desativados.
+    """
+    UserPlantService(db).delete(user_id, user_plant_id)

@@ -31,3 +31,16 @@ class IrrigationRule(Base):
     # Se a umidade atual >= este valor (%), NÃO irrigar
     # (Serve como trava extra para evitar irrigar quando já está “molhado”)
     moisture_stop_percent = Column(Float, nullable=False, default=60.0)
+
+    # ===== Base agronômica da regra =====
+    # Tipo de solo usado no cálculo (ARENOSO / MEDIO / ARGILOSO)
+    soil_type = Column(String, nullable=True)
+
+    # Sistema de irrigação (DRIP / MICRO_SPRINKLER / SPRINKLER / FURROW / MANUAL)
+    irrigation_system = Column(String, nullable=True)
+
+    # Limiar em % de água disponível que originou threshold_percent
+    threshold_ad_percent = Column(Float, nullable=True)
+
+    # Volume estimado por irrigação (litros, para a área da planta)
+    volume_liters = Column(Float, nullable=True)

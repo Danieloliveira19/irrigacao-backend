@@ -30,3 +30,7 @@ typing-inspection==0.4.2
 typing_extensions==4.15.0
 tzdata==2025.3
 uvicorn==0.40.0
+python-dotenv==1.2.4
+alembic==1.20.1
+Mako==1.4.3
+MarkupSafe==3.0.4
