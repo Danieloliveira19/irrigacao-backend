@@ -28,10 +28,14 @@ def _split_csv(value: str) -> list[str]:
 class Settings:
     APP_NAME: str = os.getenv("APP_NAME", "Irriva API")
 
+    # Banco de dados. Padrão: PostgreSQL do docker-compose.yml.
+    # SQLite continua aceito (ex.: sqlite:///./irrigacao.db) para testes.
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        f"sqlite:///{(BASE_DIR / 'irrigacao.db').as_posix()}",
+        "postgresql+psycopg://irriva:irriva@localhost:5432/irriva",
     )
+    DB_POOL_SIZE: int = int(os.getenv("DB_POOL_SIZE", "5"))
+    DB_MAX_OVERFLOW: int = int(os.getenv("DB_MAX_OVERFLOW", "10"))
 
     SECRET_KEY: str = os.getenv("SECRET_KEY", _DEV_SECRET)
     ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")

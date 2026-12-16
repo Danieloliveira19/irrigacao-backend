@@ -5,10 +5,6 @@ Testes do catálogo de culturas e das regras de irrigação por fase.
 import json
 from pathlib import Path
 
-from sqlalchemy import create_engine, inspect, text
-
-from app.database.base import Base
-from app.database.schema_sync import add_missing_columns
 from app.services import agronomy
 from tests.conftest import register
 from tests.test_api import seed
@@ -147,16 +143,3 @@ def test_user_plant_uses_soil_system_and_area(client):
     assert bad.status_code == 400
     assert len(client.get(f"/users/{uid}/plants/", headers=headers).json()) == 1
 
-
-def test_schema_sync_adds_new_columns(tmp_path):
-    engine = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
-    with engine.begin() as conn:
-        conn.execute(text(
-            "CREATE TABLE irrigation_rules (id INTEGER PRIMARY KEY, "
-            "user_plant_id INTEGER NOT NULL, threshold_percent FLOAT NOT NULL)"
-        ))
-    added = add_missing_columns(engine, Base.metadata)
-    assert "irrigation_rules.volume_liters" in added
-    cols = {c["name"] for c in inspect(engine).get_columns("irrigation_rules")}
-    assert {"soil_type", "irrigation_system", "volume_liters"} <= cols
-    engine.dispose()

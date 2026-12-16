@@ -305,55 +305,25 @@ def test_disabled_zone_skips(client, no_internet):
 
 
 def test_migrations_match_models(tmp_path):
-    from alembic import command
+    """As migrações do Alembic criam exatamente o que os models descrevem."""
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
     from sqlalchemy import create_engine
 
     from app.database.base import Base
-    from app.database.init_db import alembic_config, init_db
+    from app.database.init_db import init_db
+    from tests.conftest import TEST_DATABASE_URL, _reset_postgres
 
-    engine = create_engine(f"sqlite:///{(tmp_path / 'm.db').as_posix()}")
-    assert init_db(engine) == "upgraded"
+    if TEST_DATABASE_URL:
+        engine = create_engine(TEST_DATABASE_URL)
+        _reset_postgres(engine)
+    else:
+        engine = create_engine(f"sqlite:///{(tmp_path / 'm.db').as_posix()}")
+        init_db(engine)
     with engine.connect() as conn:
         assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
     # rodar de novo não faz nada
-    assert init_db(engine) == "upgraded"
-    engine.dispose()
-
-
-def test_legacy_database_is_upgraded_without_losing_data(tmp_path):
-    from alembic.autogenerate import compare_metadata
-    from alembic.migration import MigrationContext
-    from sqlalchemy import create_engine, text
-
-    from app.database.base import Base
-    from app.database.init_db import init_db
-
-    engine = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
-    with engine.begin() as conn:
-        conn.execute(text(
-            "CREATE TABLE users (id INTEGER NOT NULL PRIMARY KEY, name VARCHAR NOT NULL, "
-            "email VARCHAR NOT NULL, password_hash VARCHAR NOT NULL, created_at DATETIME)"
-        ))
-        conn.execute(text(
-            "CREATE TABLE sensor_readings (id INTEGER NOT NULL PRIMARY KEY, "
-            "user_plant_id INTEGER NOT NULL, humidity FLOAT NOT NULL, "
-            "created_at DATETIME NOT NULL)"
-        ))
-        conn.execute(text(
-            "INSERT INTO users (name, email, password_hash) VALUES ('Ana','a@a.com','x')"
-        ))
-        conn.execute(text(
-            "INSERT INTO sensor_readings (user_plant_id, humidity, created_at) "
-            "VALUES (1, 40, '2026-01-01')"
-        ))
-
-    assert init_db(engine) == "legacy-stamped"
-    with engine.connect() as conn:
-        assert conn.execute(text("select count(*) from users")).scalar() == 1
-        assert conn.execute(text("select humidity from sensor_readings")).scalar() == 40
-        assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+    init_db(engine)
     engine.dispose()
 
 

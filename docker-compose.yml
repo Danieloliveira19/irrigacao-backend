@@ -1,0 +1,35 @@
+# Banco de dados PostgreSQL do Irriva para desenvolvimento.
+#
+# Subir:    docker compose up -d
+# Parar:    docker compose down          (os dados continuam salvos)
+# Apagar:   docker compose down -v       (APAGA todos os dados do banco)
+#
+# Usuário, senha, nome do banco e porta vêm do arquivo .env
+# (POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, POSTGRES_PORT).
+
+services:
+  db:
+    image: postgres:17
+    container_name: irriva-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-irriva}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-irriva}
+      POSTGRES_DB: ${POSTGRES_DB:-irriva}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # Só aceita conexões deste computador
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - irriva-pgdata:/var/lib/postgresql/data
+      # Na primeira subida cria também o banco de testes (irriva_test)
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  irriva-pgdata:
