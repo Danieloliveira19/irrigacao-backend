@@ -5,7 +5,7 @@ Por enquanto é só cadastro; a comunicação com o hardware (e com o
 simulador) entra na próxima fase.
 """
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.sql import func
 
 from app.database.base import Base
@@ -35,5 +35,8 @@ class Device(Base):
 
     firmware_version = Column(String, nullable=True)
     last_seen_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Equipamento virtual da fazenda simulada (nunca é hardware real)
+    simulated = Column(Boolean, nullable=False, default=False)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

@@ -45,6 +45,9 @@ class Sensor(Base):
     last_value = Column(Float, nullable=True)
     last_reading_at = Column(DateTime(timezone=True), nullable=True)
 
+    # Sensor virtual da fazenda simulada
+    simulated = Column(Boolean, nullable=False, default=False)
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -74,6 +77,9 @@ class SensorReading(Base):
 
     # Vazão/volume (sensor de fluxo), litros
     flow_liters = Column(Float, nullable=True)
+
+    # Leitura gerada pela fazenda virtual (não é medição real)
+    simulated = Column(Boolean, nullable=False, default=False)
 
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

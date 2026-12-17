@@ -46,6 +46,8 @@ class PropertyOut(BaseModel):
     longitude: float | None = None
     area_ha: float | None = None
     timezone: str
+    # Fazenda virtual: RUNNING / STOPPED, ou None sem simulação
+    simulation_status: str | None = None
     created_at: datetime | None = None
 
 
@@ -119,6 +121,7 @@ class DeviceOut(BaseModel):
     status: str
     firmware_version: str | None = None
     last_seen_at: datetime | None = None
+    simulated: bool = False
     created_at: datetime | None = None
 
 
@@ -153,6 +156,7 @@ class SensorOut(BaseModel):
     enabled: bool
     last_value: float | None = None
     last_reading_at: datetime | None = None
+    simulated: bool = False
     created_at: datetime | None = None
 
 
@@ -181,6 +185,7 @@ class SensorReadingOut(BaseModel):
     rain_mm: float | None = None
     temperature_c: float | None = None
     flow_liters: float | None = None
+    simulated: bool = False
     created_at: datetime
 
 

@@ -165,8 +165,13 @@ class FarmService:
             )
         from app.models.weather_forecast import WeatherForecast
 
+        from app.models.farm_simulation import FarmSimulation
+
         self.db.query(WeatherForecast).filter(
             WeatherForecast.property_id == prop.id
+        ).delete()
+        self.db.query(FarmSimulation).filter(
+            FarmSimulation.property_id == prop.id
         ).delete()
         self.db.delete(prop)
         self.db.commit()

@@ -58,10 +58,19 @@ class SensorReadingService:
         }
 
 
-    def create_for_sensor(self, sensor, payload: SensorValueIn) -> dict:
+    def create_for_sensor(
+        self,
+        sensor,
+        payload: SensorValueIn,
+        at: datetime | None = None,
+        simulated: bool = False,
+    ) -> dict:
         """
         Leitura enviada por um sensor cadastrado (é o caminho que o
         simulador e o ESP32 vão usar).
+
+        `at` e `simulated` são só para a fazenda virtual (horário da
+        simulação e marca de dado simulado); o ESP32 não manda esses campos.
         """
         values = {
             "SOIL_MOISTURE": payload.moisture_percent,
@@ -96,10 +105,12 @@ class SensorReadingService:
                 rain_mm=payload.rain_mm,
                 temperature_c=payload.temperature_c,
                 flow_liters=payload.flow_liters,
+                simulated=simulated,
+                **({"created_at": at} if at is not None else {}),
             )
         )
 
-        now = datetime.now(timezone.utc)
+        now = at or datetime.now(timezone.utc)
         sensor.last_value = main_value
         sensor.last_reading_at = now
         if sensor.device_id:
@@ -122,6 +133,6 @@ class SensorReadingService:
             up = self.db.get(UserPlant, sensor.user_plant_id)
             if up:
                 result["decision"] = evaluate_user_plant(
-                    self.db, up, rule_source="sensor"
+                    self.db, up, now=at, rule_source="sensor", simulated=simulated
                 )
         return result

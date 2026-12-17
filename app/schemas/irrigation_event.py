@@ -30,6 +30,9 @@ class IrrigationEventOut(BaseModel):
     volume_liters: float | None = None
     volume_source: str | None = None
 
+    # Decisão sobre leitura da fazenda virtual
+    simulated: bool = False
+
     # agora é datetime (não string)
     created_at: datetime
 

@@ -66,6 +66,10 @@ class Settings:
         os.getenv("RAIN_FORECAST_MIN_PROBABILITY", "70")
     )
 
+    # Fazenda virtual: de quantos em quantos segundos as simulações avançam
+    # (0 desliga o laço; os testes usam 0)
+    SIMULATOR_TICK_SECONDS: int = int(os.getenv("SIMULATOR_TICK_SECONDS", "60"))
+
 
 settings = Settings()
 

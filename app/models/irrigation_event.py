@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, DateTime, ForeignKey, String
+from sqlalchemy import Boolean, Column, Integer, Float, DateTime, ForeignKey, String
 from sqlalchemy.sql import func
 
 from app.database.base import Base
@@ -40,5 +40,8 @@ class IrrigationEvent(Base):
     # FLOW_RATE (vazão do setor x tempo) | RULE_ESTIMATE (cálculo agronômico)
     # | FLOW_SENSOR (medido, futuro)
     volume_source = Column(String, nullable=True)
+
+    # Decisão tomada sobre leitura da fazenda virtual
+    simulated = Column(Boolean, nullable=False, default=False)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

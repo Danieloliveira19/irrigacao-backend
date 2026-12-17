@@ -114,6 +114,8 @@ class WaterReportService:
         total_liters = 0.0
         estimated = 0
         without_volume = 0
+        simulated = 0
+        simulated_liters = 0.0
 
         for ev in events:
             if group_by == "day":
@@ -136,6 +138,9 @@ class WaterReportService:
                 key, {"key": key, "label": label, "liters": 0.0, "irrigations": 0}
             )
             item["irrigations"] += 1
+            if ev.simulated:
+                simulated += 1
+                simulated_liters += ev.volume_liters or 0.0
             if ev.volume_liters is None:
                 without_volume += 1
             else:
@@ -160,5 +165,7 @@ class WaterReportService:
             "irrigations": len(events),
             "irrigations_estimated": estimated,
             "irrigations_without_volume": without_volume,
+            "irrigations_simulated": simulated,
+            "simulated_liters": round(simulated_liters, 2),
             "items": items,
         }

@@ -20,4 +20,7 @@ class WaterReportOut(BaseModel):
     irrigations: int
     irrigations_estimated: int
     irrigations_without_volume: int
+    # Irrigações da fazenda virtual (dados simulados)
+    irrigations_simulated: int = 0
+    simulated_liters: float = 0.0
     items: list[WaterReportItem]

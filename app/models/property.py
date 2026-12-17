@@ -6,6 +6,7 @@ Latitude e longitude são usadas na previsão do tempo (Open-Meteo).
 """
 
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database.base import Base
@@ -31,3 +32,10 @@ class Property(Base):
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    # Fazenda virtual desta propriedade (se houver)
+    simulation = relationship("FarmSimulation", uselist=False, viewonly=True)
+
+    @property
+    def simulation_status(self) -> str | None:
+        return self.simulation.status if self.simulation is not None else None

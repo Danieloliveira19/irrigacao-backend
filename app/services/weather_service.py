@@ -46,12 +46,17 @@ def _aware(dt: datetime | None) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def local_today(prop: Property) -> date:
+def property_tz(prop: Property) -> ZoneInfo:
     try:
-        tz = ZoneInfo(prop.timezone or "America/Sao_Paulo")
+        return ZoneInfo(prop.timezone or "America/Sao_Paulo")
     except Exception:  # noqa: BLE001
-        tz = ZoneInfo("America/Sao_Paulo")
-    return datetime.now(tz).date()
+        return ZoneInfo("America/Sao_Paulo")
+
+
+def local_today(prop: Property, at: datetime | None = None) -> date:
+    """Data local da propriedade agora (ou no instante `at`)."""
+    tz = property_tz(prop)
+    return (_aware(at).astimezone(tz) if at else datetime.now(tz)).date()
 
 
 def fetch_open_meteo(latitude: float, longitude: float, tz: str) -> list[dict]:
@@ -174,12 +179,16 @@ class WeatherService:
             except WeatherError:
                 pass
 
-    def today(self, prop: Property) -> WeatherForecast | None:
+    def today(self, prop: Property, at: datetime | None = None) -> WeatherForecast | None:
+        """Previsão do dia de hoje (ou do dia local do instante `at`)."""
+        return self.day(prop, local_today(prop, at))
+
+    def day(self, prop: Property, d: date) -> WeatherForecast | None:
         return (
             self.db.query(WeatherForecast)
             .filter(
                 WeatherForecast.property_id == prop.id,
-                WeatherForecast.forecast_date == local_today(prop),
+                WeatherForecast.forecast_date == d,
             )
             .first()
         )

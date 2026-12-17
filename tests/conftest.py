@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 os.environ.setdefault("SECRET_KEY", "test-secret")
+os.environ.setdefault("SIMULATOR_TICK_SECONDS", "0")
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 

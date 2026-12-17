@@ -15,3 +15,5 @@ from app.models.irrigation_rule import IrrigationRule  # noqa: F401
 from app.models.sensor import Sensor, SensorReading  # noqa: F401
 from app.models.irrigation_event import IrrigationEvent  # noqa: F401
 from app.models.weather_forecast import WeatherForecast  # noqa: F401
+from app.models.designer_project import DesignerLink, DesignerProject  # noqa: F401
+from app.models.farm_simulation import FarmSimulation  # noqa: F401

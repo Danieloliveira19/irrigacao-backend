@@ -406,6 +406,8 @@ def log_event(
     zone_id: int | None = None,
     volume_liters: float | None = None,
     volume_source: str | None = None,
+    created_at: datetime | None = None,
+    simulated: bool = False,
 ) -> IrrigationEvent:
     """
     Registra o resultado da decisão do Engine
@@ -427,7 +429,10 @@ def log_event(
         zone_id=zone_id,
         volume_liters=volume_liters,
         volume_source=volume_source,
+        simulated=simulated,
     )
+    if created_at is not None:
+        event.created_at = created_at
 
     db.add(event)
     db.commit()
@@ -468,6 +473,7 @@ def _property_rain_24h(
         .filter(
             SensorReading.sensor_id.in_(sensors.subquery().select()),
             SensorReading.created_at >= now - timedelta(hours=24),
+            SensorReading.created_at <= now,
         )
         .scalar()
     )
@@ -504,6 +510,7 @@ def evaluate_user_plant(
     up: UserPlant,
     now: datetime | None = None,
     rule_source: str = "engine",
+    simulated: bool = False,
 ) -> dict:
     """
     Avalia uma planta do usuário, registra o evento e devolve o detalhe.
@@ -545,7 +552,7 @@ def evaluate_user_plant(
     if prop is not None:
         from app.services.weather_service import WeatherService
 
-        today = WeatherService(db).today(prop)
+        today = WeatherService(db).today(prop, now)
         if today is not None:
             forecast_rain = today.precipitation_mm
             forecast_prob = today.precipitation_probability
@@ -598,6 +605,8 @@ def evaluate_user_plant(
         zone_id=up.zone_id,
         volume_liters=volume,
         volume_source=volume_source,
+        created_at=now,
+        simulated=simulated,
     )
 
     return {

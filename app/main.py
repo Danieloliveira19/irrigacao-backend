@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -20,7 +22,10 @@ from app.routes.dashboard import router as dashboard_router
 from app.routes import plant_stage_templates
 from app.routes.properties import router as properties_router
 from app.routes.reports import router as reports_router
+from app.routes.designer import router as designer_router
+from app.routes.simulation import router as simulation_router
 from app.services.catalog_service import CatalogService
+from app.services.farm_simulator import tick_all
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -29,7 +34,22 @@ async def lifespan(_app: FastAPI):
     # Catálogo de culturas e fases sempre igual aos arquivos de app/data
     with SessionLocal() as db:
         CatalogService(db).sync_all()
+    # Fazenda virtual: avança as simulações em andamento junto com o relógio
+    task = None
+    if settings.SIMULATOR_TICK_SECONDS > 0:
+        task = asyncio.create_task(_simulator_loop(settings.SIMULATOR_TICK_SECONDS))
     yield
+    if task is not None:
+        task.cancel()
+
+
+async def _simulator_loop(seconds: int):
+    while True:
+        await asyncio.sleep(seconds)
+        try:
+            await asyncio.to_thread(tick_all, SessionLocal)
+        except Exception:  # noqa: BLE001
+            logging.getLogger("irriva.simulator").exception("Falha no laço da simulação")
 
 
 app = FastAPI(
@@ -67,3 +87,5 @@ app.include_router(dashboard_router)
 app.include_router(plant_stage_templates.router)
 app.include_router(properties_router)
 app.include_router(reports_router)
+app.include_router(designer_router)
+app.include_router(simulation_router)
